@@ -45,9 +45,9 @@ async function hashToken(token) {
 
 async function readReceipt(database, tokenHash, now) {
   const record = await database.prepare(`
-    SELECT display_name AS name, created_at AS createdAt
+    SELECT COALESCE(display_name, '匿名') AS name, created_at AS createdAt
     FROM signatures
-    WHERE token_hash = ? AND expires_at > ? AND identity IS NOT NULL AND display_name IS NOT NULL
+    WHERE token_hash = ? AND expires_at > ? AND identity IS NOT NULL
   `).bind(tokenHash, now).first();
   if (!record) return null;
   const recordHash = await hashToken(JSON.stringify(["rj4wdoms-receipt-v1", tokenHash, record.createdAt, record.name]));
@@ -60,26 +60,31 @@ function countStatement(database, now) {
 
 async function listPublic(database, now, offset) {
   const { results } = await database.prepare(
-    "SELECT display_name AS name, identity FROM signatures WHERE public_listing = 1 AND identity IS NOT NULL AND display_name IS NOT NULL AND expires_at > ? ORDER BY created_at DESC, token_hash DESC LIMIT ? OFFSET ?"
+    `SELECT CASE WHEN public_listing = 1 THEN COALESCE(display_name, '匿名') ELSE '匿名' END AS name,
+      CASE WHEN public_listing = 1 AND display_name IS NOT NULL THEN identity ELSE NULL END AS identity,
+      CASE WHEN public_message = 1 THEN message ELSE NULL END AS message
+    FROM signatures
+    WHERE identity IS NOT NULL AND expires_at > ? AND (public_listing = 1 OR (public_message = 1 AND message IS NOT NULL))
+    ORDER BY created_at DESC, token_hash DESC LIMIT ? OFFSET ?`
   ).bind(now, PUBLIC_PAGE_SIZE + 1, offset).all();
   return { signatures: results.slice(0, PUBLIC_PAGE_SIZE), more: results.length > PUBLIC_PAGE_SIZE };
 }
 
-async function sign(database, hash, identity, name, message, publicListing, now) {
+async function sign(database, hash, { identity, name, message, publicListing, publicMessage }, now) {
   const [write, record, count] = await database.batch([
     database.prepare(`
-      INSERT INTO signatures (token_hash, identity, display_name, message, public_listing, created_at, expires_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO signatures (token_hash, identity, display_name, message, public_listing, public_message, created_at, expires_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(token_hash) DO UPDATE SET identity = excluded.identity, display_name = excluded.display_name,
-        message = excluded.message, public_listing = excluded.public_listing,
+        message = excluded.message, public_listing = excluded.public_listing, public_message = excluded.public_message,
         created_at = excluded.created_at, expires_at = excluded.expires_at
       WHERE signatures.expires_at <= excluded.created_at
-    `).bind(hash, identity, name, message, publicListing, now, now + RETENTION),
+    `).bind(hash, identity, name, message, publicListing, publicMessage, now, now + RETENTION),
     database.prepare(`
       SELECT expires_at, identity IS NULL AS withdrawn,
-        (identity IS ? AND display_name IS ? AND message IS ? AND public_listing IS ?) AS matches_input
+        (identity IS ? AND display_name IS ? AND message IS ? AND public_listing IS ? AND public_message IS ?) AS matches_input
       FROM signatures WHERE token_hash = ?
-    `).bind(identity, name, message, publicListing, hash),
+    `).bind(identity, name, message, publicListing, publicMessage, hash),
     countStatement(database, now)
   ]);
   const row = record.results[0];
@@ -95,7 +100,7 @@ async function withdraw(database, hash, now) {
       INSERT INTO signatures (token_hash, identity, display_name, created_at, expires_at)
       VALUES (?, NULL, NULL, ?, ?)
       ON CONFLICT(token_hash) DO UPDATE SET identity = NULL, display_name = NULL, message = NULL,
-        public_listing = 0, expires_at = excluded.expires_at
+        public_listing = 0, public_message = 0, expires_at = excluded.expires_at
       WHERE signatures.identity IS NOT NULL OR signatures.expires_at <= excluded.created_at
     `).bind(hash, now, now + DAY),
     countStatement(database, now)
@@ -153,15 +158,24 @@ export default {
         return receipt ? respond(origin, 200, receipt) : respond(origin, 404, { error: "receipt_not_found" });
       }
 
-      const name = typeof body.name === "string" ? body.name.trim() : "";
+      const anonymous = body.anonymous === true;
+      const name = anonymous ? "" : typeof body.name === "string" ? body.name.trim() : "";
       const message = typeof body.message === "string" ? body.message.replace(/\r\n?/g, "\n").trim() : "";
-      if (!IDENTITIES.has(body.identity) || !name || name.length > 40 || /[\x00-\x1f\x7f-\x9f]/.test(name) ||
+      if (!IDENTITIES.has(body.identity) || (!anonymous && !name) || name.length > 40 || /[\x00-\x1f\x7f-\x9f]/.test(name) ||
+          (body.anonymous !== undefined && typeof body.anonymous !== "boolean") ||
           (body.message !== undefined && typeof body.message !== "string") ||
           (body.publicListing !== undefined && typeof body.publicListing !== "boolean") ||
+          (body.publicMessage !== undefined && typeof body.publicMessage !== "boolean") ||
           message.length > 500 || /[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(message)) {
         return respond(origin, 400, { error: "invalid_input" });
       }
-      const result = await sign(env.DB, hash, body.identity, name, message || null, body.publicListing === true ? 1 : 0, now);
+      const result = await sign(env.DB, hash, {
+        identity: body.identity,
+        name: name || null,
+        message: message || null,
+        publicListing: !anonymous && body.publicListing === true ? 1 : 0,
+        publicMessage: message && body.publicMessage === true ? 1 : 0
+      }, now);
       return respond(origin, result.status, result.payload);
     } catch {
       return respond(origin, 503, { error: "unavailable" });

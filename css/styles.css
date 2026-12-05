@@ -23,7 +23,7 @@
 
   /* Typography */
   --font-site: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-serif: var(--font-site);
+  --font-serif: "Noto Serif SC", var(--font-site);
   --font-sans: var(--font-site);
   --font-mono: var(--font-site);
 
@@ -573,7 +573,7 @@ code {
 
 
 .highlight-punch {
-  font-family: var(--font-serif);
+  font-family: var(--font-site);
   font-size: 1.0625rem;
   font-weight: 900;
   color: var(--color-navy);
@@ -644,6 +644,11 @@ code {
 .identity-options input { flex: none; accent-color: var(--color-navy); width: 18px; height: 18px; }
 .signature-name { display: block; margin-bottom: var(--space-1); }
 .signature-name span { color: var(--color-muted); font-size: 0.8125rem; font-weight: 900; }
+.signature-name-row { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1); }
+.signature-name-row .signature-name { margin-bottom: 0; }
+.signature-anonymous { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 44px; cursor: pointer; }
+.signature-anonymous input { width: 18px; height: 18px; accent-color: var(--color-navy); }
+.signature-input:disabled { background: var(--bg-base); opacity: 0.65; }
 .signature-message-label { margin-top: var(--space-2); }
 .public-list-consent {
   display: flex;
@@ -665,6 +670,12 @@ code {
   overflow-wrap: anywhere;
 }
 .public-signatures-list span { color: var(--color-muted); font-size: 0.8125rem; text-align: end; }
+.public-signatures-list .public-signature-message {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--color-body-text);
+  white-space: pre-wrap;
+}
 #publicListMore { margin-top: var(--space-2); }
 .signature-management { margin-top: var(--space-2); }
 .signature-receipt { margin-top: var(--space-2); }

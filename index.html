@@ -10,7 +10,8 @@
   <title>WDOMS 倡议 · 温州医科大学仁济学院</title>
   <link rel="icon" href="assets/seal.jpg" type="image/jpeg">
   <link rel="stylesheet" href="assets/fonts/noto-sans-sc.css">
-  <link rel="stylesheet" href="css/styles.css?v=signature-receipt">
+  <link rel="stylesheet" href="assets/fonts/noto-serif-sc.css">
+  <link rel="stylesheet" href="css/styles.css?v=public-messages">
 </head>
 <body>
   <nav class="top-nav" id="topNav" aria-label="主导航">
@@ -141,10 +142,14 @@
                   <label><input type="radio" name="identity" value="public"><span>社会人士</span></label>
                 </div>
               </fieldset>
-              <label class="signature-name" for="signName">署名 <span>必填</span></label>
+              <div class="signature-name-row">
+                <label class="signature-name" for="signName">署名 <span id="signatureNameRequired">必填</span></label>
+                <label class="signature-anonymous"><input type="checkbox" id="signAnonymous"> 匿名</label>
+              </div>
               <input type="text" id="signName" class="signature-input" maxlength="40" autocomplete="off" required>
               <label class="signature-name signature-message-label" for="signMessage">想说的话 <span>选填，最多 500 字</span></label>
-              <textarea id="signMessage" class="signature-input signature-message" rows="4" maxlength="500"></textarea>
+              <textarea id="signMessage" class="signature-input signature-message" rows="4" maxlength="500" aria-describedby="messageVisibility"></textarea>
+              <p class="pending-note" id="messageVisibility" hidden>留言提交后会公开。请勿填写姓名、学号、联系方式等个人信息。</p>
               <p class="pending-note" id="formPending">站点目前未开放集中收集。可以生成个人签名，自行保留或分享。</p>
               <label class="public-list-consent" id="publicListConsent" hidden>
                 <input type="checkbox" id="signPublic">
@@ -181,9 +186,9 @@
         </div>
 
         <details class="step-card optional-letter" id="publicSignatures" hidden>
-          <summary><span>查看当前联署名单</span><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <summary><span>查看联署名单与留言</span><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
           <div class="step-body">
-            <p>名单仅展示主动同意公开的署名和身份。未公开的签名仍计入总数。</p>
+            <p>公开留言可在此查看。只有同意公开署名的参与者会显示署名和身份，其余留言以匿名显示。</p>
             <p id="publicListStatus" class="pending-note" role="status"></p>
             <ul id="publicList" class="public-signatures-list"></ul>
             <button class="btn btn-outline btn-sm" id="publicListMore" type="button" hidden>查看更多</button>
@@ -287,6 +292,6 @@
     <span id="toastMsg"></span>
   </div>
 
-  <script src="js/app.js?v=signature-receipt"></script>
+  <script src="js/app.js?v=public-messages"></script>
 </body>
 </html>
