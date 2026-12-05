@@ -284,14 +284,14 @@ async function generatePoster() {
     const qr = await loadPosterImage("assets/appeal-qr.png");
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Canvas unavailable");
-    const sans = '"PingFang SC", "Microsoft YaHei", sans-serif';
-    const serif = '"Songti SC", "STSong", "SimSun", Georgia, serif';
+    const font = getComputedStyle(document.documentElement).getPropertyValue("--font-site").trim();
+    await waitForArtworkFont("学生发起的联署倡议支持仁济学院申请加入 WDOMS让境外机构通过世界医学院校名录查到仁济的医学教育信息。微信扫码阅读·参与非官方发布");
     const paper = "#fbf6ef";
     const wine = "#80293d";
     const ink = "#241d22";
     const muted = "#66545b";
     const drawText = (content, y, font, color) => {
-      context.font = font;
+      context.font = "900 " + font;
       context.fillStyle = color;
       context.fillText(content, 375, y);
     };
@@ -313,20 +313,20 @@ async function generatePoster() {
       context.drawImage(seal, 326, 96, 98, 98);
       context.restore();
     }
-    drawText("学生发起的联署倡议", 249, "600 28px " + sans, wine);
-    drawText("支持仁济学院", 363, "700 73px " + serif, ink);
-    drawText("申请加入 WDOMS", 455, "700 65px " + serif, wine);
+    drawText("学生发起的联署倡议", 249, "28px " + font, wine);
+    drawText("支持仁济学院", 363, "73px " + font, ink);
+    drawText("申请加入 WDOMS", 455, "65px " + font, wine);
     context.fillStyle = "#cc9ba7";
     context.fillRect(347, 528, 56, 3);
-    drawText("让境外机构通过世界医学院校名录", 590, "32px " + sans, ink);
-    drawText("查到仁济的医学教育信息。", 643, "32px " + sans, ink);
+    drawText("让境外机构通过世界医学院校名录", 590, "32px " + font, ink);
+    drawText("查到仁济的医学教育信息。", 643, "32px " + font, ink);
     context.fillStyle = "#ffffff";
     context.fillRect(185, 722, 380, 380);
     context.imageSmoothingEnabled = false;
     context.drawImage(qr, 215, 752, 320, 320);
     context.imageSmoothingEnabled = true;
-    drawText("微信扫码阅读倡议 · 参与联署", 1173, "700 32px " + sans, wine);
-    drawText("学生公共倡议 · 非学院官方发布", 1238, "24px " + sans, muted);
+    drawText("微信扫码阅读倡议 · 参与联署", 1173, "32px " + font, wine);
+    drawText("学生公共倡议 · 非学院官方发布", 1238, "24px " + font, muted);
 
     let png = "";
     try { png = canvas.toDataURL("image/png"); } catch {}
@@ -348,6 +348,179 @@ async function generatePoster() {
   } finally {
     button.disabled = false;
   }
+}
+
+const RECEIPT_TEXT = [
+  "温州医科大学仁济学院", "WDOMS · 学生联署倡议", "签署凭证",
+  "提交时间 · 北京时间", "SHA-256 记录哈希", "扫码查看倡议"
+];
+
+function signatureTimestamp(createdAt) {
+  const shanghai = new Date(createdAt + 8 * 60 * 60 * 1000);
+  return shanghai.toISOString().slice(0, 23).replace("T", " ") + " UTC+8";
+}
+
+async function waitForArtworkFont(characters) {
+  if (!document.fonts) return;
+  let timer;
+  try {
+    await Promise.race([
+      document.fonts.load('900 32px "Noto Sans SC"', characters),
+      new Promise(resolve => { timer = setTimeout(resolve, 4500); })
+    ]);
+  } catch {} finally {
+    clearTimeout(timer);
+  }
+}
+
+async function drawSignatureReceipt(canvas, receipt) {
+  const timestamp = signatureTimestamp(receipt.createdAt);
+  const [qr] = await Promise.all([
+    loadPosterImage("assets/appeal-qr.png"),
+    waitForArtworkFont(RECEIPT_TEXT.join("") + receipt.name + timestamp + receipt.recordHash)
+  ]);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Canvas unavailable");
+  const font = getComputedStyle(document.documentElement).getPropertyValue("--font-site").trim();
+  const wine = "#80293d";
+  const ink = "#241d22";
+  const muted = "#5c4b54";
+  const rect = (x, y, width, height, color) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, width, height);
+  };
+  const line = (value, x, y, size, color) => {
+    ctx.font = "900 " + size + "px " + font;
+    ctx.fillStyle = color;
+    ctx.fillText(value, x, y);
+  };
+
+  ctx.direction = "ltr";
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "left";
+  rect(0, 0, 1200, 800, "#fbf6ef");
+  rect(0, 0, 1200, 14, wine);
+  rect(72, 73, 6, 105, wine);
+  line(RECEIPT_TEXT[0], 101, 97, 29, ink);
+  line(RECEIPT_TEXT[1], 101, 152, 21, muted);
+  ctx.textAlign = "right";
+  line(RECEIPT_TEXT[2], 1128, 97, 35, wine);
+  ctx.textAlign = "left";
+  rect(72, 211, 1056, 2, "#d8bbc0");
+
+  let nameLines = [receipt.name];
+  let size = 108;
+  const characters = Array.from(receipt.name);
+  while (size >= 40) {
+    ctx.font = "900 " + size + "px " + font;
+    nameLines = [];
+    let current = "";
+    for (const character of characters) {
+      if (current && ctx.measureText(current + character).width > 1024) {
+        nameLines.push(current);
+        current = "";
+      }
+      current += character;
+    }
+    if (current) nameLines.push(current);
+    if (nameLines.length <= 2 || size === 40) break;
+    size = Math.max(40, size - 4);
+  }
+  ctx.direction = "inherit";
+  const rowHeight = size * 1.15;
+  nameLines.forEach((name, index) => line(name, 72, 364 + (index - (nameLines.length - 1) / 2) * rowHeight, size, wine));
+  ctx.direction = "ltr";
+
+  rect(72, 499, 1056, 2, "#d8bbc0");
+  line(RECEIPT_TEXT[3], 72, 553, 20, muted);
+  line(timestamp, 72, 593, 30, ink);
+  line(RECEIPT_TEXT[4], 72, 653, 20, muted);
+  line(receipt.recordHash.slice(0, 32), 72, 692, 25, ink);
+  line(receipt.recordHash.slice(32), 72, 728, 25, ink);
+  rect(970, 541, 158, 158, "#ffffff");
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(qr, 981, 552, 136, 136);
+  ctx.imageSmoothingEnabled = true;
+  ctx.textAlign = "center";
+  line(RECEIPT_TEXT[5], 1049, 730, 18, muted);
+}
+
+function bindReceiptPreview(getSignature) {
+  const section = byId("signatureReceipt");
+  const button = byId("previewReceipt");
+  const preview = byId("receiptPreview");
+  const canvas = byId("receiptCanvas");
+  const image = byId("receiptImage");
+  const download = byId("receiptDownload");
+  const status = byId("receiptStatus");
+  let activeToken = "";
+  let revision = 0;
+
+  function reset() {
+    revision++;
+    button.disabled = false;
+    button.setAttribute("aria-expanded", "false");
+    button.textContent = "查看签署凭证";
+    preview.hidden = canvas.hidden = image.hidden = download.hidden = true;
+    image.removeAttribute("src");
+    download.removeAttribute("href");
+    status.textContent = "";
+    canvas.getContext("2d")?.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  button.addEventListener("click", async () => {
+    if (!preview.hidden) {
+      reset();
+      return;
+    }
+    const { endpoint, token } = getSignature();
+    if (!endpoint || !token) return;
+    const current = ++revision;
+    button.disabled = true;
+    status.textContent = "正在生成签署凭证…";
+    try {
+      const url = new URL(endpoint);
+      url.searchParams.set("view", "receipt");
+      const { ok, data: receipt } = await requestSignatures(url.href, "POST", { token });
+      if (current !== revision) return;
+      if (!ok || typeof receipt?.name !== "string" || !receipt.name ||
+          !Number.isSafeInteger(receipt.createdAt) || !TOKEN_FORMAT.test(receipt.recordHash || "")) {
+        status.textContent = "当前无法取得这份签署凭证，请确认签名仍然有效。";
+        return;
+      }
+      const artwork = document.createElement("canvas");
+      artwork.width = canvas.width;
+      artwork.height = canvas.height;
+      await drawSignatureReceipt(artwork, receipt);
+      if (current !== revision) return;
+      let png = "";
+      try { png = artwork.toDataURL("image/png"); } catch {}
+      const exported = png.startsWith("data:image/png");
+      if (exported) {
+        image.src = download.href = png;
+      } else {
+        canvas.getContext("2d").drawImage(artwork, 0, 0);
+      }
+      image.hidden = download.hidden = !exported;
+      canvas.hidden = exported;
+      preview.hidden = false;
+      button.setAttribute("aria-expanded", "true");
+      button.textContent = "收起签署凭证";
+      status.textContent = exported ? "" : "当前浏览器无法下载 PNG，可以截图保存。";
+    } catch {
+      if (current === revision) status.textContent = "暂时无法生成凭证，可以稍后重试。";
+    } finally {
+      if (current === revision) button.disabled = false;
+    }
+  });
+
+  return token => {
+    if (token !== activeToken) {
+      reset();
+      activeToken = token;
+    }
+    section.hidden = !token;
+  };
 }
 
 function bindPublicSignatures(fields) {
@@ -452,6 +625,7 @@ function bindSignatureForm() {
   let storageKey = "";
   let receipt = null;
   let busy = false;
+  const updateReceiptPreview = bindReceiptPreview(() => ({ endpoint, token: receipt?.token }));
 
   function loadReceipt() {
     try {
@@ -477,6 +651,7 @@ function bindSignatureForm() {
     fields.disabled = nameInput.disabled = messageInput.disabled = publicListingInput.disabled = submit.disabled = busy || signed;
     code.disabled = withdraw.disabled = copyCode.disabled = busy;
     submit.textContent = signed ? "已提交签名" : endpoint ? "提交签名" : "生成并复制签名";
+    updateReceiptPreview(signed && endpoint ? receipt.token : "");
   }
 
   function updateMode() {

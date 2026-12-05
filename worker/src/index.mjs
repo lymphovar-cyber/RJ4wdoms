@@ -43,6 +43,17 @@ async function hashToken(token) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
+async function readReceipt(database, tokenHash, now) {
+  const record = await database.prepare(`
+    SELECT display_name AS name, created_at AS createdAt
+    FROM signatures
+    WHERE token_hash = ? AND expires_at > ? AND identity IS NOT NULL AND display_name IS NOT NULL
+  `).bind(tokenHash, now).first();
+  if (!record) return null;
+  const recordHash = await hashToken(JSON.stringify(["rj4wdoms-receipt-v1", tokenHash, record.createdAt, record.name]));
+  return { ...record, recordHash };
+}
+
 function countStatement(database, now) {
   return database.prepare("SELECT COUNT(*) AS total FROM signatures WHERE identity IS NOT NULL AND expires_at > ?").bind(now);
 }
@@ -136,6 +147,11 @@ export default {
       }
       const hash = await hashToken(body.token);
       if (method === "DELETE") return respond(origin, 200, await withdraw(env.DB, hash, now));
+
+      if (url.searchParams.get("view") === "receipt") {
+        const receipt = await readReceipt(env.DB, hash, now);
+        return receipt ? respond(origin, 200, receipt) : respond(origin, 404, { error: "receipt_not_found" });
+      }
 
       const name = typeof body.name === "string" ? body.name.trim() : "";
       const message = typeof body.message === "string" ? body.message.replace(/\r\n?/g, "\n").trim() : "";

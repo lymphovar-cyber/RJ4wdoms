@@ -9,7 +9,8 @@
   <meta property="og:type" content="website">
   <title>WDOMS 倡议 · 温州医科大学仁济学院</title>
   <link rel="icon" href="assets/seal.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="css/styles.css?v=signature-count">
+  <link rel="stylesheet" href="assets/fonts/noto-sans-sc.css">
+  <link rel="stylesheet" href="css/styles.css?v=signature-receipt">
 </head>
 <body>
   <nav class="top-nav" id="topNav" aria-label="主导航">
@@ -156,6 +157,16 @@
               <textarea id="signatureOutput" class="manual-share" rows="4" aria-label="个人签名" readonly hidden></textarea>
             </form>
             <p id="signatureStatus" class="pending-note" role="status"></p>
+            <div class="signature-receipt" id="signatureReceipt" hidden>
+              <button class="btn btn-outline" id="previewReceipt" type="button" aria-expanded="false" aria-controls="receiptPreview">查看签署凭证</button>
+              <p class="pending-note" id="receiptStatus" role="status"></p>
+              <div class="poster-preview" id="receiptPreview" hidden>
+                <canvas id="receiptCanvas" width="1200" height="800" hidden></canvas>
+                <img id="receiptImage" width="1200" height="800" alt="附署名、提交时间和记录哈希的签署凭证" hidden>
+                <p class="poster-hint">图片包含你的署名。可在微信长按保存。</p>
+                <a class="btn btn-outline btn-sm" id="receiptDownload" download="wdoms-signature-receipt.png" hidden>下载签署凭证 PNG</a>
+              </div>
+            </div>
             <details id="signatureManagement" class="signature-management" hidden>
               <summary>查看撤回码或撤回签名</summary>
               <label for="withdrawCode">撤回码</label>
@@ -276,6 +287,6 @@
     <span id="toastMsg"></span>
   </div>
 
-  <script src="js/app.js?v=signature-count"></script>
+  <script src="js/app.js?v=signature-receipt"></script>
 </body>
 </html>
