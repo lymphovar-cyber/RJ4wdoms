@@ -17,9 +17,9 @@ const FALLBACK_DATA = {
     pageUrl: "https://lymphovar-cyber.github.io/RJ4wdoms/"
   },
   precedents: [
-    { schoolName: "天津医科大学临床医学院", faimer_id: "F0005888", detail: "现役独立学院的独立收录先例。ECFMG 相关资格须核对条目的赞助方备注。" },
+    { schoolName: "天津医科大学临床医学院", faimer_id: "F0005888", detail: "现役独立学院的独立收录先例。" },
     { schoolName: "豫北医学院（原新乡医学院三全学院）", sourceUrl: "https://www.sqmc.edu.cn/2018/0424/c3157a58882/page.htm", detail: "据学校公开资料，三全学院于 2018 年加入名录，2025 年转设为豫北医学院。" },
-    { schoolName: "辽宁何氏医学院", faimer_id: "F0004529", detail: "民办医学院校参照。各地执业资格须分别核对。" }
+    { schoolName: "辽宁何氏医学院", faimer_id: "F0004529", detail: "民办医学院校参照。" }
   ],
   peerComparison: [
     ["温州医科大学仁济学院", "华东（浙江）"], ["南方医科大学康达学院", "华南（广东）"],
