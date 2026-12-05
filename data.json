@@ -6,9 +6,7 @@
   },
   "stats": {
     "currentSignatures": null,
-    "confirmed": false,
-    "targetSignatures": 500,
-    "targetDate": "2027-03-31"
+    "confirmed": false
   },
   "schoolInfo": {
     "mainCampus": {

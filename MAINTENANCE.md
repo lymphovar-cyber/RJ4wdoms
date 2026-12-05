@@ -51,7 +51,6 @@ npx wrangler@4 deploy
 | 字段 | 何时更新 |
 | --- | --- |
 | `stats.currentSignatures` | 按已核对、去重的结果填写整数。没有汇总数据时保持 `null`。 |
-| `stats.targetSignatures` | 填写公开目标人数，必须为正整数。 |
 | `stats.confirmed` / `metadata.lastUpdated` | 未启用 Worker 时可手动维护经过核对的统计。启用在线签名后，D1 总数优先。 |
 | `contactInfo.signatureApiUrl` | Worker 完整 HTTPS 接口地址，以 `/api/signatures` 结尾。设为 `null` 时保留本机复制签名。 |
 | `contactInfo.signUpFormUrl` | 未启用 Worker 时可配置外部收集表。 |

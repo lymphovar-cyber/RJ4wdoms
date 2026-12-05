@@ -9,7 +9,7 @@
   <meta property="og:type" content="website">
   <title>WDOMS 倡议 · 温州医科大学仁济学院</title>
   <link rel="icon" href="assets/seal.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="css/styles.css?v=share-v3">
+  <link rel="stylesheet" href="css/styles.css?v=signature-count">
 </head>
 <body>
   <nav class="top-nav" id="topNav" aria-label="主导航">
@@ -48,7 +48,6 @@
             <span>仁济学院本土临床 <strong class="status-word">未查到独立条目</strong></span>
           </span>
         </div>
-        <p class="hero-evidence" id="heroEvidence" hidden></p>
       </div>
     </section>
 
@@ -72,7 +71,6 @@
             <p>申请见习或联合培养时，接收方能通过公开条目了解院校与项目。学院也多了一份可供合作伙伴和报考者查询的资料。</p>
           </article>
         </div>
-        <p class="benefit-note">收录提供公开核验入口。考试资格、执照、录取和见习机会均由各主管机构或项目方决定。</p>
         <div class="benefit-sources" aria-label="境外执医规则来源">
           <a href="https://support.ecfmg.org/certification/" target="_blank" rel="noopener">ECFMG</a>
           <a href="https://www.gmc-uk.org/registration-and-licensing/join-our-registers/before-you-apply-guide-for-doctors/acceptable-overseas-qualifications-for-doctors" target="_blank" rel="noopener">英国 GMC</a>
@@ -92,9 +90,6 @@
           <p>美国 ECFMG 路径还需在条目的 Sponsor Notes 中核对适用毕业年份。</p>
         </div>
 
-        <blockquote class="precedent-quote">
-          波兰卢布林医科大学的 <a href="https://search.wdoms.org/home/SchoolDetail/F0001600" target="_blank" rel="noopener">WDOMS 条目</a>记录了与仁济学院的联合医学项目。目前倡议针对仁济学院本土临床医学项目的独立条目。
-        </blockquote>
 
         <h3 class="sub-heading">独立收录先例</h3>
         <div class="precedent-grid" id="precedentGrid">
@@ -118,7 +113,6 @@
             </tbody>
           </table>
         </div>
-        <p class="table-source">核验来源 <a href="https://search.wdoms.org" target="_blank" rel="noopener">search.wdoms.org</a> · 核验日期 <span id="verifyDate">待复核</span></p>
         <p class="highlight-punch">若同类院校的独立条目仍较少，仁济率先完成收录，就有机会抢占华东独立学院国际化先发优势。学生能更早规划国际发展，学院也能积累可查证的招生与合作信息。</p>
       </div>
     </section>
@@ -128,14 +122,7 @@
       <div class="container">
         <h2>为仁济的国际发展签名</h2>
         <div class="progress-card" id="signatureProgress" hidden>
-          <div class="progress-info">
-            <div><span id="signatureCountLabel">已汇总签名</span><div class="progress-count"><strong id="sigCount"></strong> <span>/ <span id="sigTarget"></span> 份</span></div></div>
-            <span class="progress-percent" id="sigPct"></span>
-          </div>
-          <div class="progress-track" id="sigTrack" role="progressbar" aria-label="联署目标进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div class="progress-bar" id="sigProgress"></div>
-          </div>
-          <p class="progress-date" id="dataUpdated" hidden>数据更新于 <span id="dataDate"></span></p>
+          <div class="progress-count" aria-live="polite">当前有 <strong id="sigCount"></strong> 份有效签名</div>
         </div>
 
         <div class="step-card">
@@ -273,11 +260,6 @@
   <footer class="site-footer">
     <div class="container">
       <p class="footer-disclaimer">免责声明：本页面为医学生自发维护的公共倡议页，不代表学院官方立场。WDOMS 数据以 <a href="https://search.wdoms.org" target="_blank" rel="noopener">search.wdoms.org</a> 为准。</p>
-      <p class="footer-info">核验来源为 WDOMS 官方数据库 · 核验日期 <span id="footerDate">待复核</span></p>
-      <a id="githubLink" class="btn btn-outline btn-sm footer-github" target="_blank" rel="noopener" hidden>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"/></svg>
-        GitHub 开源仓库
-      </a>
     </div>
   </footer>
 
@@ -294,6 +276,6 @@
     <span id="toastMsg"></span>
   </div>
 
-  <script src="js/app.js?v=contacts-v4"></script>
+  <script src="js/app.js?v=signature-count"></script>
 </body>
 </html>

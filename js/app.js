@@ -2,7 +2,7 @@
 
 const FALLBACK_DATA = {
   metadata: { lastUpdated: "2026-12-05", verifiedOn: "2026-12-05", source: "search.wdoms.org" },
-  stats: { currentSignatures: null, confirmed: false, targetSignatures: 500, targetDate: "2027-03-31" },
+  stats: { currentSignatures: null, confirmed: false },
   schoolInfo: {
     mainCampus: { name: "温州医科大学本部", faimer_id: "F0000395", status: "LISTED" },
     renjin: { name: "温州医科大学仁济学院", faimer_id: null, status: "NOT_LISTED" }
@@ -67,7 +67,6 @@ const defaultDeanUrl = byId("deanMailBtn").href;
 const isRecord = value => Boolean(value && typeof value === "object" && !Array.isArray(value));
 const text = (value, fallback = "") => typeof value === "string" && value.trim() && !/TODO|\{\{.*\}\}/i.test(value) ? value.trim() : fallback;
 const html = value => text(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
-const date = value => /^\d{4}-\d{2}-\d{2}$/.test(text(value)) ? value : "";
 const idPattern = /^F\d{7}$/;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let data = FALLBACK_DATA;
@@ -115,14 +114,10 @@ function rows(key) {
   return Array.isArray(data[key]) ? data[key].filter(isRecord) : FALLBACK_DATA[key];
 }
 
-function readStats() {
-  const stats = data.stats;
-  const live = Boolean(signatureEndpoint());
-  const reported = live ? signatureTotal : stats.currentSignatures;
-  const validCount = Number.isSafeInteger(reported) && reported >= 0;
-  const count = validCount ? reported : 0;
-  const target = Number.isSafeInteger(stats.targetSignatures) && stats.targetSignatures > 0 ? stats.targetSignatures : 500;
-  return { count, target, progress: Math.min(100, Math.round(100 * count / target)), confirmed: validCount && (live || stats.confirmed === true), live };
+function readSignatureCount() {
+  if (signatureEndpoint()) return signatureTotal;
+  const { currentSignatures, confirmed } = data.stats;
+  return confirmed && Number.isSafeInteger(currentSignatures) && currentSignatures >= 0 ? currentSignatures : null;
 }
 
 function statusInfo(key) {
@@ -136,25 +131,15 @@ function lineIcon(checked) {
   return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${checked ? "m5 12 4 4L19 6" : "M6 6l12 12M18 6 6 18"}"/></svg>`;
 }
 
-function renderSignatureProgress() {
-  const stats = readStats();
-  const count = stats.count.toLocaleString("zh-CN");
-  const target = stats.target.toLocaleString("zh-CN");
-  byId("signatureProgress").hidden = !stats.confirmed;
-  byId("signatureCountLabel").textContent = stats.live ? "有效签名数" : "已汇总签名";
-  byId("sigCount").textContent = count;
-  byId("sigTarget").textContent = target;
-  byId("sigPct").textContent = stats.progress + "%";
-  byId("sigProgress").style.width = stats.progress + "%";
-  byId("sigTrack").setAttribute("aria-valuenow", stats.progress);
-  const updated = stats.live ? "" : date(data.metadata.lastUpdated);
-  byId("dataUpdated").hidden = !updated;
-  byId("dataDate").textContent = updated;
-  byId("stickySummary").textContent = stats.confirmed ? `联署进度 ${count} / ${target}` : "仁济 WDOMS 倡议";
+function renderSignatureCount() {
+  const count = readSignatureCount();
+  const formatted = count === null ? "" : count.toLocaleString("zh-CN");
+  byId("signatureProgress").hidden = count === null;
+  byId("sigCount").textContent = formatted;
+  byId("stickySummary").textContent = count === null ? "仁济 WDOMS 倡议" : `当前有 ${formatted} 份有效签名`;
 }
 
 function render() {
-  const verified = date(data.metadata.verifiedOn);
 
   ["mainCampus", "renjin"].forEach(key => {
     const status = statusInfo(key);
@@ -162,13 +147,8 @@ function render() {
     chip.className = "status-chip " + status.kind;
     chip.querySelector(".status-word").textContent = status.english ? `${status.label} (${status.english})` : status.label;
   });
-  byId("heroEvidence").hidden = !verified;
-  byId("heroEvidence").textContent = verified ? "查阅 WDOMS · " + verified : "";
-  renderSignatureProgress();
+  renderSignatureCount();
 
-  const verificationLabel = verified || "待复核";
-  byId("verifyDate").textContent = verificationLabel;
-  byId("footerDate").textContent = verificationLabel;
   byId("precedentGrid").innerHTML = rows("precedents").filter(item => text(item.schoolName)).map(item => {
     const schoolId = text(item.faimer_id);
     const source = idPattern.test(schoolId) ? `https://search.wdoms.org/home/SchoolDetail/${schoolId}` : webUrl(item.sourceUrl);
@@ -196,8 +176,6 @@ function render() {
   const contactsVerified = data.contactInfo.schoolContactsVerified === true;
   setLink("deanMailBtn", (contactsVerified && (contactUrl(data.contactInfo.deanUrl) || contactUrl(data.contactInfo.deanEmail))) || defaultDeanUrl);
   setLink("academicMailBtn", contactsVerified && contactUrl(data.contactInfo.academicAffairsEmail) || webUrl(data.contactInfo.academicAffairsUrl));
-  const github = webUrl(data.contactInfo.githubUrl);
-  setLink("githubLink", github && new URL(github).hostname === "github.com" ? github : "");
 
   const letter = byId("letterTextarea");
   const nextLetter = text(data.letterTemplate, FALLBACK_DATA.letterTemplate);
@@ -240,7 +218,7 @@ async function requestSignatures(endpoint, method = "GET", payload) {
 function updateSignatureTotal(total) {
   if (!Number.isSafeInteger(total) || total < 0) return false;
   signatureTotal = total;
-  renderSignatureProgress();
+  renderSignatureCount();
   return true;
 }
 
