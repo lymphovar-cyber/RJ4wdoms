@@ -689,6 +689,11 @@ code {
 .identity-options input { flex: none; accent-color: var(--color-navy); width: 18px; height: 18px; }
 .signature-name { display: block; margin-bottom: var(--space-1); }
 .signature-name span { color: var(--color-muted); font-size: 0.8125rem; font-weight: 400; }
+.signature-management { margin-top: var(--space-2); }
+.signature-management summary { cursor: pointer; color: var(--color-navy); font-weight: 700; }
+.signature-management label { display: block; margin: var(--space-1) 0; }
+.signature-management input { font-family: var(--font-mono); }
+.btn:disabled { cursor: default; opacity: 0.65; box-shadow: none; }
 .signature-input {
   width: 100%;
   max-width: 384px;

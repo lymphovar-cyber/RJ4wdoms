@@ -10,6 +10,28 @@
 3. 等待部署完成，点击 **Visit site** 并确认 HTTPS 可用。资源使用相对路径，支持 GitHub Pages 项目子目录。
 4. 将实际仓库和站点 HTTPS 地址分别填入 `contactInfo.githubUrl` 和 `contactInfo.pageUrl`，再提交推送。可用微信或 QQ 打开正式链接确认外跳、复制和图片保存。
 
+## 启用 Cloudflare 在线签名
+
+在 `worker/` 目录运行 Wrangler。首次部署需要在有 Workers 和 D1 权限的 Cloudflare 账号登录。
+
+```powershell
+npx wrangler@4 login
+npx wrangler@4 d1 create rj4wdoms-signatures
+```
+
+把创建结果中的 `database_id` 写入 `worker/wrangler.toml` 的 D1 绑定，保留绑定名 `DB`。`SITE_ORIGIN` 填写网站的 origin（协议和主机名，无项目路径）。当前仓库已填 `https://lymphovar-cyber.github.io`。
+
+```powershell
+npx wrangler@4 d1 migrations apply rj4wdoms-signatures --remote
+npx wrangler@4 deploy
+```
+
+确认部署输出的 HTTPS 地址可访问，在其后加 `/api/signatures`，将完整接口地址填入站点的 `data.json` → `contactInfo.signatureApiUrl`。推送前先用浏览器访问接口，确认返回 `{"total":0}`（空库）。GitHub Pages 更新后，用国内网络的微信、QQ 分别测试匿名提交、总数刷新和撤回。启用在线签名后，页面使用 D1 的当前有效记录数。若停用在线签名，将 `signatureApiUrl` 设回 `null`。
+
+在本地先执行 `npx wrangler@4 d1 migrations apply rj4wdoms-signatures --local`，再运行 `npx wrangler@4 dev --var SITE_ORIGIN:http://127.0.0.1:8080`。将本地静态站通过 `http://127.0.0.1:8080` 打开，测试时把 `signatureApiUrl` 指向 `http://127.0.0.1:8787/api/signatures`。发布前恢复线上 HTTPS 地址或 `null`。
+
+签名表只保存身份类别、选填署名、时间和撤回码哈希。公开接口不会返回签名明细。仅授予负责联署的维护人员 D1 访问权限，避免导出或传播签名。有效记录在 180 天后停止计数，Worker 的每日定时任务清理已到期记录。撤回会立即清除活动记录中的身份和署名，短期留存凭证哈希以防止延迟请求恢复已撤回的签名。Cloudflare 的 [D1 恢复历史](https://developers.cloudflare.com/d1/reference/time-travel/) 仍可能短期包含已删除记录。请在生产环境维持请求内容日志关闭。接口按 IP 作基础限流，签名统计按有效提交计数，未验证参与者身份。同一次请求重试沿用同一份凭证。
+
 ## 本地预览
 
 - 直接打开 `index.html` 可以查看资料、生成个人签名、复制建言信和生成海报。
@@ -30,8 +52,9 @@
 | --- | --- |
 | `stats.currentSignatures` | 按已核对、去重的结果填写整数。没有汇总数据时保持 `null`。 |
 | `stats.targetSignatures` | 填写公开目标人数，必须为正整数。 |
-| `stats.confirmed` / `metadata.lastUpdated` | 拿到可靠统计后将 `confirmed` 改为 `true`，并填写统计更新时间。每次更新提交并推送，计数不随表单实时变化。 |
-| `contactInfo.signUpFormUrl` | 填写可在微信内打开的正式 HTTPS 表单地址。表单应提供页面上的三类身份、匿名选项和隐私说明。站内签名在浏览器生成。集中联署以表单提交为准。 |
+| `stats.confirmed` / `metadata.lastUpdated` | 未启用 Worker 时可手动维护经过核对的统计。启用在线签名后，D1 总数优先。 |
+| `contactInfo.signatureApiUrl` | Worker 完整 HTTPS 接口地址，以 `/api/signatures` 结尾。设为 `null` 时保留本机复制签名。 |
+| `contactInfo.signUpFormUrl` | 未启用 Worker 时可配置外部收集表。 |
 | `contactInfo.deanEmail` / `contactInfo.academicAffairsEmail` | 仅填写学院官方公开邮箱。若提供的是线上信箱，可分别使用 `deanUrl`、`academicAffairsUrl` 设置 HTTPS 地址。地址不从 WDOMS 推断。 |
 | `contactInfo.schoolContactsVerified` | 在学院官网核对邮箱或院长信箱用途与地址后改为 `true`。尚未核验的对应字段保持 `null`。 |
 | `contactInfo.githubUrl` / `contactInfo.pageUrl` | 填写目标仓库和部署后的页面地址。没有有效仓库地址时，页脚不显示该链接。 |
@@ -43,7 +66,7 @@
 ## 自查清单
 
 - 在 375px 与 430px 宽度下确认首屏可见状态、标题和主行动按钮；页面没有横向滚动，只有表格区域可横滑。
-- 查看浏览器网络面板，确认首载只请求站内文件；阻断 `data.json`，确认站点仍能渲染。
+- 查看浏览器网络面板，确认请求只访问本站和已配置的 Worker。阻断 `data.json`，确认站点仍能渲染。
 - 测试编辑后复制、FAQ 展开、锚点跳转、吸底行动条及 750 × 1334 PNG 保存。
 - 检查未配置的邮箱、表单、仓库链接及待复核编号没有暴露给访客。正式发布前用微信真机复测。
 

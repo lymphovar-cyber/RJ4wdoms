@@ -1,0 +1,24 @@
+name = "rj4wdoms-signatures"
+main = "src/index.mjs"
+compatibility_date = "2026-12-05"
+workers_dev = true
+preview_urls = false
+
+[vars]
+SITE_ORIGIN = "https://lymphovar-cyber.github.io"
+
+[observability]
+enabled = false
+
+[triggers]
+crons = ["15 0 * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "rj4wdoms-signatures"
+database_id = "6409c582-2782-4d72-9609-697ee17e34a3"
+
+[[ratelimits]]
+name = "SIGNATURE_LIMIT"
+namespace_id = "416501"
+simple = { limit = 30, period = 60 }

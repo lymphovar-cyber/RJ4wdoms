@@ -8,6 +8,7 @@ const FALLBACK_DATA = {
     renjin: { name: "温州医科大学仁济学院", faimer_id: null, status: "NOT_LISTED" }
   },
   contactInfo: {
+    signatureApiUrl: null,
     schoolContactsVerified: false,
     deanEmail: null,
     academicAffairsUrl: "https://jwc.wmu.edu.cn/bgpt/lxwm.htm",
@@ -30,8 +31,8 @@ const FALLBACK_DATA = {
     { question: "签名后需要向学院发建言信吗？", answer: "寄信由你自行决定。个人签名可在本页生成和复制。若选择向学院实名建言，收件方会看到你主动填写的身份信息。" },
     { question: "独立学院能申请 WDOMS 吗？和专业认证有什么区别？", answer: "已有独立学院可作为核对先例。WDOMS 是院校名录，WCAME 负责国内临床医学专业认证，两者有各自的审核口径。" },
     { question: "我们的立场是什么？", answer: "坚持合法、理性、建设性和非对抗。我们尊重学院的评估和决策，建议从事实出发，通过学院公开渠道沟通。" },
-    { question: "本站会收集我的署名吗？", answer: "个人签名和建言信在浏览器中生成，本站不会上传或保存输入。外部联署表单开放后，请先阅读该表单的隐私说明。" },
-    { question: "页面数据如何更新？", answer: "维护者依据官方名录复核院校状态。联署数据经去重和核实后，本站仅公布汇总人数。" }
+    { question: "署名会公开吗？如何撤回？", answer: "在线签名开启后，提交才会记录身份、选填署名和时间。公开页面只展示签名总数。提交后可在「查看撤回码或撤回签名」中保存撤回码。建言信由你自行递交。" },
+    { question: "页面数据如何更新？", answer: "维护者依据官方名录复核院校状态。在线签名开启后，由签名数据库提供当前有效提交数。" }
   ],
   letterTemplate: `尊敬的学院领导、各位老师：
 
@@ -71,6 +72,10 @@ const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 let data = FALLBACK_DATA;
 let toastTimer;
 let initialLetter = "";
+let signatureTotal = null;
+let signatureRequestVersion = 0;
+const TOKEN_FORMAT = /^[a-f0-9]{64}$/;
+const IDENTITIES = { student: "在校学生", overseas: "正在海外读硕博", domestic: "已在国内读硕博或工作" };
 
 function webUrl(value) {
   try {
@@ -86,6 +91,19 @@ function contactUrl(value) {
   return /^[\w.%+-]+@[\w.-]+\.[a-z]{2,}$/i.test(address) ? "mailto:" + address : webUrl(value);
 }
 
+function signatureEndpoint() {
+  if (!window.isSecureContext || !window.crypto || typeof fetch !== "function") return "";
+  try {
+    const url = new URL(text(data.contactInfo.signatureApiUrl));
+    const local = url.protocol === "http:" && location.protocol === "http:" &&
+      ["localhost", "127.0.0.1"].includes(location.hostname) && url.hostname === location.hostname;
+    return (url.protocol === "https:" || local) && !url.username && !url.password && !url.search && !url.hash &&
+      url.pathname === "/api/signatures" ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
 function setLink(id, url) {
   const link = byId(id);
   link.hidden = !url;
@@ -99,10 +117,12 @@ function rows(key) {
 
 function readStats() {
   const stats = data.stats;
-  const validCount = Number.isSafeInteger(stats.currentSignatures) && stats.currentSignatures >= 0;
-  const count = validCount ? stats.currentSignatures : 0;
+  const live = Boolean(signatureEndpoint());
+  const reported = live ? signatureTotal : stats.currentSignatures;
+  const validCount = Number.isSafeInteger(reported) && reported >= 0;
+  const count = validCount ? reported : 0;
   const target = Number.isSafeInteger(stats.targetSignatures) && stats.targetSignatures > 0 ? stats.targetSignatures : 500;
-  return { count, target, progress: Math.min(100, Math.round(100 * count / target)), confirmed: validCount && stats.confirmed === true };
+  return { count, target, progress: Math.min(100, Math.round(100 * count / target)), confirmed: validCount && (live || stats.confirmed === true), live };
 }
 
 function statusInfo(key) {
@@ -116,11 +136,25 @@ function lineIcon(checked) {
   return `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${checked ? "m5 12 4 4L19 6" : "M6 6l12 12M18 6 6 18"}"/></svg>`;
 }
 
-function render() {
-  const verified = date(data.metadata.verifiedOn);
+function renderSignatureProgress() {
   const stats = readStats();
   const count = stats.count.toLocaleString("zh-CN");
   const target = stats.target.toLocaleString("zh-CN");
+  byId("signatureProgress").hidden = !stats.confirmed;
+  byId("signatureCountLabel").textContent = stats.live ? "有效签名数" : "已汇总签名";
+  byId("sigCount").textContent = count;
+  byId("sigTarget").textContent = target;
+  byId("sigPct").textContent = stats.progress + "%";
+  byId("sigProgress").style.width = stats.progress + "%";
+  byId("sigTrack").setAttribute("aria-valuenow", stats.progress);
+  const updated = stats.live ? "" : date(data.metadata.lastUpdated);
+  byId("dataUpdated").hidden = !updated;
+  byId("dataDate").textContent = updated;
+  byId("stickySummary").textContent = stats.confirmed ? `联署进度 ${count} / ${target}` : "仁济 WDOMS 倡议";
+}
+
+function render() {
+  const verified = date(data.metadata.verifiedOn);
 
   ["mainCampus", "renjin"].forEach(key => {
     const status = statusInfo(key);
@@ -130,16 +164,7 @@ function render() {
   });
   byId("heroEvidence").hidden = !verified;
   byId("heroEvidence").textContent = verified ? "查阅 WDOMS · " + verified : "";
-  byId("signatureProgress").hidden = !stats.confirmed;
-  byId("sigCount").textContent = count;
-  byId("sigTarget").textContent = target;
-  byId("sigPct").textContent = stats.progress + "%";
-  byId("sigProgress").style.width = stats.progress + "%";
-  byId("sigTrack").setAttribute("aria-valuenow", stats.progress);
-  const updated = date(data.metadata.lastUpdated);
-  byId("dataUpdated").hidden = !updated;
-  byId("dataDate").textContent = updated;
-  byId("stickySummary").textContent = stats.confirmed ? `联署进度 ${count} / ${target}` : "仁济 WDOMS 倡议";
+  renderSignatureProgress();
 
   const verificationLabel = verified || "待复核";
   byId("verifyDate").textContent = verificationLabel;
@@ -168,11 +193,6 @@ function render() {
     `<div class="accordion-item"><button class="accordion-trigger" type="button" aria-expanded="false" aria-controls="faq-answer-${index}"><span>${html(item.question)}</span><svg class="accordion-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div class="accordion-body" aria-hidden="true" id="faq-answer-${index}"><div class="accordion-inner"><p>${html(item.answer)}</p></div></div></div>`
   ).join("");
 
-  const formUrl = webUrl(data.contactInfo.signUpFormUrl);
-  setLink("signLink", formUrl);
-  byId("formPending").textContent = formUrl
-    ? "个人签名只在本机生成。参加集中联署，请到表单提交并阅读隐私说明。"
-    : "站点目前未开放集中收集。可以生成个人签名，自行保留或分享。";
   const contactsVerified = data.contactInfo.schoolContactsVerified === true;
   setLink("deanMailBtn", contactsVerified && (contactUrl(data.contactInfo.deanUrl) || contactUrl(data.contactInfo.deanEmail)));
   setLink("academicMailBtn", contactsVerified && contactUrl(data.contactInfo.academicAffairsEmail) || webUrl(data.contactInfo.academicAffairsUrl));
@@ -192,6 +212,47 @@ function showToast(message) {
   byId("toast").classList.add("show");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => byId("toast").classList.remove("show"), 3000);
+}
+
+async function requestSignatures(endpoint, method = "GET", payload) {
+  const controller = typeof AbortController === "function" ? new AbortController() : null;
+  let timer;
+  try {
+    const request = fetch(endpoint, {
+      method,
+      credentials: "omit",
+      redirect: "error",
+      referrerPolicy: "no-referrer",
+      signal: controller ? controller.signal : undefined,
+      ...(payload ? { headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) } : {})
+    }).then(async response => ({ status: response.status, ok: response.ok, data: await response.json() }));
+    const timeout = new Promise((resolve, reject) => {
+      timer = setTimeout(() => {
+        if (controller) controller.abort();
+        reject(new Error("Signature request timed out"));
+      }, 8000);
+    });
+    return await Promise.race([request, timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function updateSignatureTotal(total) {
+  if (!Number.isSafeInteger(total) || total < 0) return false;
+  signatureTotal = total;
+  renderSignatureProgress();
+  return true;
+}
+
+async function refreshSignatureTotal(endpoint) {
+  const version = signatureRequestVersion;
+  try {
+    const response = await requestSignatures(endpoint);
+    if (version === signatureRequestVersion && response.ok) updateSignatureTotal(response.data?.total);
+  } catch {
+    // The signature form can still retry independently of the counter.
+  }
 }
 
 async function copyText(value) {
@@ -322,24 +383,172 @@ function revealCards() {
   });
 }
 
-function bindEvents() {
+function bindSignatureForm() {
   const signatureForm = byId("signatureForm");
-  const signatureOutput = byId("signatureOutput");
+  const output = byId("signatureOutput");
+  const fields = signatureForm.querySelector("fieldset");
+  const nameInput = byId("signName");
+  const submit = byId("submitSignature");
+  const status = byId("signatureStatus");
+  const management = byId("signatureManagement");
+  const code = byId("withdrawCode");
+  const withdraw = byId("withdrawSignature");
+  const copyCode = byId("copyWithdrawCode");
+  let endpoint = "";
+  let storageKey = "";
+  let receipt = null;
+  let busy = false;
+
+  function loadReceipt() {
+    try {
+      const stored = JSON.parse(localStorage.getItem(storageKey));
+      return TOKEN_FORMAT.test(stored?.token) && (stored.expiresAt === null || stored.expiresAt > Date.now()) ? stored : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function saveReceipt(next) {
+    receipt = next;
+    try {
+      if (receipt) localStorage.setItem(storageKey, JSON.stringify(receipt));
+      else localStorage.removeItem(storageKey);
+    } catch {
+      // Keep the receipt available in this page when storage is blocked.
+    }
+  }
+
+  function renderControls() {
+    const signed = Boolean(receipt?.expiresAt && receipt.expiresAt > Date.now());
+    fields.disabled = nameInput.disabled = submit.disabled = busy || signed;
+    code.disabled = withdraw.disabled = copyCode.disabled = busy;
+    submit.textContent = signed ? "已提交签名" : endpoint ? "提交签名" : "生成并复制签名";
+  }
+
+  function updateMode() {
+    endpoint = signatureEndpoint();
+    const formUrl = endpoint ? "" : webUrl(data.contactInfo.signUpFormUrl);
+    setLink("signLink", formUrl);
+    management.hidden = !endpoint;
+    byId("formPending").textContent = endpoint
+      ? "提交即同意倡议维护者将身份、选填署名和提交时间保存在 Cloudflare，用于联署统计。署名可留空，请勿填写学号或联系方式。公开页面只显示总数。有效记录保留 180 天，可凭撤回码提前撤回。到期或撤回后，Cloudflare 的恢复历史仍可能短期保留记录。"
+      : formUrl ? "个人签名只在本机生成。参加集中联署，请到表单提交并阅读隐私说明。"
+        : "站点目前未开放集中收集。可以生成个人签名，自行保留或分享。";
+    if (endpoint) {
+      storageKey = `rj4wdoms:signature:${endpoint}`;
+      receipt = loadReceipt();
+      if (receipt) {
+        code.value = receipt.token;
+        status.textContent = receipt.expiresAt ? "此浏览器已有签名记录。" : "上次提交结果未确认，可重试或用原撤回码撤回。";
+      }
+      refreshSignatureTotal(endpoint);
+    }
+    renderControls();
+  }
+
   signatureForm.addEventListener("input", () => {
-    signatureOutput.hidden = true;
-    signatureOutput.value = "";
+    output.hidden = true;
+    output.value = "";
+    status.textContent = "";
   });
   signatureForm.addEventListener("submit", async event => {
     event.preventDefault();
     const identity = signatureForm.elements.identity.value;
-    if (!identity) return;
-    const name = byId("signName").value.trim() || "匿名";
-    const signature = `我支持温州医科大学仁济学院评估申请世界医学院校名录（WDOMS），并向同学公开可分享的进展。\n身份：${identity}\n署名：${name}`;
-    signatureOutput.value = signature;
-    signatureOutput.hidden = false;
-    if (await copyText(signature)) showToast("个人签名已复制");
-    else { signatureOutput.focus(); signatureOutput.select(); showToast("请长按文本手动复制签名"); }
+    if (busy || !Object.prototype.hasOwnProperty.call(IDENTITIES, identity)) return;
+    const name = nameInput.value.trim();
+    if (!endpoint) {
+      const signature = `我支持温州医科大学仁济学院评估申请世界医学院校名录（WDOMS），并向同学公开可分享的进展。\n身份：${IDENTITIES[identity]}\n署名：${name || "匿名"}`;
+      output.value = signature;
+      output.hidden = false;
+      if (await copyText(signature)) showToast("个人签名已复制");
+      else { output.focus(); output.select(); showToast("请长按文本手动复制签名"); }
+      return;
+    }
+    if (name.length > 40 || /[\x00-\x1f\x7f-\x9f]/.test(name)) {
+      status.textContent = "署名最多 40 个字符，请移除控制字符后重试。";
+      return;
+    }
+    receipt = loadReceipt() || receipt;
+    if (receipt?.expiresAt > Date.now()) {
+      code.value = receipt.token;
+      status.textContent = "此浏览器已有签名记录。";
+      renderControls();
+      return;
+    }
+    if (!receipt || receipt.expiresAt !== null) {
+      const bytes = crypto.getRandomValues(new Uint8Array(32));
+      const token = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+      saveReceipt({ token, expiresAt: null });
+    }
+    code.value = receipt.token;
+    busy = true;
+    signatureRequestVersion++;
+    renderControls();
+    status.textContent = "正在提交签名…";
+    try {
+      const response = await requestSignatures(endpoint, "POST", { identity, name, token: receipt.token });
+      const expiry = response.data?.expiresAt;
+      const alreadyRecorded = response.status === 409 && response.data?.error === "already_recorded";
+      if ((response.ok || alreadyRecorded) && Number.isSafeInteger(expiry) && expiry > Date.now() && updateSignatureTotal(response.data?.total)) {
+        saveReceipt({ token: receipt.token, expiresAt: expiry });
+        signatureForm.reset();
+        status.textContent = alreadyRecorded ? "此前的签名已记录。本次修改未覆盖原记录。" : "签名已记录。请保存撤回码。";
+        management.open = true;
+      } else if (response.status === 409 && response.data?.error === "withdrawn") {
+        saveReceipt(null);
+        code.value = "";
+        updateSignatureTotal(response.data.total);
+        status.textContent = "原签名已撤回。如需重新参与，请再次提交。";
+      } else if (response.status === 429) {
+        status.textContent = "操作过于频繁，请稍后重试。";
+      } else {
+        throw new Error("Signature not confirmed");
+      }
+    } catch {
+      status.textContent = "未能确认写入。填写内容已保留，可直接重试，重试不会重复计数。";
+    } finally {
+      busy = false;
+      renderControls();
+    }
   });
+
+  copyCode.addEventListener("click", async () => {
+    const token = code.value.trim();
+    if (!TOKEN_FORMAT.test(token)) return;
+    if (await copyText(token)) showToast("撤回码已复制");
+    else { code.focus(); code.select(); showToast("请长按文本手动复制撤回码"); }
+  });
+  withdraw.addEventListener("click", async () => {
+    const token = code.value.trim().toLowerCase();
+    if (!endpoint || busy) return;
+    if (!TOKEN_FORMAT.test(token)) {
+      status.textContent = "请输入完整的 64 位撤回码。";
+      code.focus();
+      return;
+    }
+    if (!window.confirm("确认撤回此码对应的签名？")) return;
+    busy = true;
+    signatureRequestVersion++;
+    renderControls();
+    status.textContent = "正在撤回签名…";
+    try {
+      const response = await requestSignatures(endpoint, "DELETE", { token });
+      if (!response.ok || !updateSignatureTotal(response.data?.total)) throw new Error("Withdrawal not confirmed");
+      receipt = loadReceipt() || receipt;
+      if (receipt?.token === token) saveReceipt(null);
+      code.value = receipt?.token || "";
+      status.textContent = "此撤回码对应的有效签名已清除。";
+    } catch {
+      status.textContent = "未能确认撤回，请保留撤回码并稍后重试。";
+    } finally {
+      busy = false;
+      renderControls();
+    }
+  });
+  return updateMode;
+}
+
+function bindEvents() {
   const letter = byId("letterTextarea");
   byId("copyLetterBtn").addEventListener("click", async () => {
     if (!letter.value.trim()) { showToast("请先填写建言信"); return; }
@@ -430,9 +639,11 @@ async function loadData() {
 }
 
 render();
+const updateSignatureMode = bindSignatureForm();
+updateSignatureMode();
 const updateSticky = bindEvents();
 if (location.protocol !== "file:" && typeof fetch === "function") {
   loadData().then(loaded => {
-    if (loaded) { render(); updateSticky(); }
+    if (loaded) { render(); updateSignatureMode(); updateSticky(); }
   });
 }

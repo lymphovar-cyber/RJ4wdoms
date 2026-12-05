@@ -9,7 +9,7 @@
   <meta property="og:type" content="website">
   <title>WDOMS 倡议 · 温州医科大学仁济学院</title>
   <link rel="icon" href="assets/seal.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=signatures">
 </head>
 <body>
   <nav class="top-nav" id="topNav" aria-label="主导航">
@@ -129,7 +129,7 @@
         <h2>为仁济的国际发展签名</h2>
         <div class="progress-card" id="signatureProgress" hidden>
           <div class="progress-info">
-            <div><span>已汇总签名</span><div class="progress-count"><strong id="sigCount"></strong> <span>/ <span id="sigTarget"></span> 人</span></div></div>
+            <div><span id="signatureCountLabel">已汇总签名</span><div class="progress-count"><strong id="sigCount"></strong> <span>/ <span id="sigTarget"></span> 份</span></div></div>
             <span class="progress-percent" id="sigPct"></span>
           </div>
           <div class="progress-track" id="sigTrack" role="progressbar" aria-label="联署目标进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -145,20 +145,31 @@
               <fieldset class="identity-picker">
                 <legend>我的身份</legend>
                 <div class="identity-options">
-                  <label><input type="radio" name="identity" value="在校学生" required><span>在校学生</span></label>
-                  <label><input type="radio" name="identity" value="正在海外读硕博"><span>正在海外读硕博</span></label>
-                  <label><input type="radio" name="identity" value="已在国内读硕博或工作"><span>已在国内读硕博或工作</span></label>
+                  <label><input type="radio" name="identity" value="student" required><span>在校学生</span></label>
+                  <label><input type="radio" name="identity" value="overseas"><span>正在海外读硕博</span></label>
+                  <label><input type="radio" name="identity" value="domestic"><span>已在国内读硕博或工作</span></label>
                 </div>
               </fieldset>
               <label class="signature-name" for="signName">署名 <span>选填</span></label>
               <input type="text" id="signName" class="signature-input" maxlength="40" autocomplete="off">
+              <p class="pending-note" id="formPending">站点目前未开放集中收集。可以生成个人签名，自行保留或分享。</p>
               <div class="action-links">
-                <button class="btn btn-primary" type="submit">生成并复制签名</button>
+                <button class="btn btn-primary" id="submitSignature" type="submit">生成并复制签名</button>
                 <a class="btn btn-outline" id="signLink" target="_blank" rel="noopener" hidden>前往联署表单</a>
               </div>
-              <p class="pending-note" id="formPending">站点目前未开放集中收集。可以生成个人签名，自行保留或分享。</p>
               <textarea id="signatureOutput" class="manual-share" rows="4" aria-label="个人签名" readonly hidden></textarea>
             </form>
+            <p id="signatureStatus" class="pending-note" role="status"></p>
+            <details id="signatureManagement" class="signature-management" hidden>
+              <summary>查看撤回码或撤回签名</summary>
+              <label for="withdrawCode">撤回码</label>
+              <input type="text" id="withdrawCode" class="signature-input" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="off">
+              <p class="pending-note">请私下保管撤回码。清除浏览器数据或换设备后，仍可用它撤回。</p>
+              <div class="action-links">
+                <button type="button" class="btn btn-outline" id="copyWithdrawCode">复制撤回码</button>
+                <button type="button" class="btn btn-outline" id="withdrawSignature">撤回签名</button>
+              </div>
+            </details>
           </div>
         </div>
 
@@ -260,6 +271,6 @@
     <span id="toastMsg"></span>
   </div>
 
-  <script src="js/app.js"></script>
+  <script src="js/app.js?v=signatures"></script>
 </body>
 </html>
