@@ -290,20 +290,6 @@ code {
   margin-bottom: var(--space-2);
 }
 
-.hero-directory-marks {
-  display: inline-grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: center;
-  gap: var(--space-2);
-  width: min(100%, 296px);
-  padding: var(--space-1) var(--space-2);
-  margin-bottom: var(--space-2);
-  border-radius: var(--radius-sm);
-  background: var(--bg-card);
-}
-
-.hero-directory-marks img { width: 100%; height: auto; }
-
 .hero-identity {
   display: flex;
   align-items: center;
@@ -312,16 +298,29 @@ code {
   color: var(--bg-card);
 }
 
-.hero-school {
-  font-size: clamp(18px, 2vw, 24px);
-  font-weight: 900;
+.hero-identity-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-1);
   line-height: 1.4;
-  margin-bottom: 4px;
 }
 
-.hero-kicker { font-size: 14px; line-height: 1.5; color: var(--color-hero-muted); }
-.hero-kicker strong { color: var(--bg-card); }
-.hero-directory-name { font-family: "Noto Serif SC", Georgia, serif; }
+.hero-school { font-size: clamp(18px, 2vw, 24px); font-weight: 900; }
+.hero-purpose {
+  padding-inline-start: var(--space-1);
+  border-inline-start: 1px solid var(--color-hero-muted);
+  font-size: clamp(14px, 1.4vw, 18px);
+  font-weight: 900;
+}
+
+.hero-directory-name {
+  color: var(--color-hero-muted);
+  font-family: "Noto Serif SC", Georgia, serif;
+  font-size: clamp(15px, 1.5vw, 18px);
+  font-weight: 900;
+  line-height: 1.45;
+}
 
 .status-bar {
   display: grid;
@@ -1210,7 +1209,6 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
   }
   .hero-photo img { object-position: 56% 55%; }
   .hero-university-mark { margin-bottom: var(--space-1); }
-  .hero-directory-marks { width: min(100%, 252px); }
   .hero-identity { margin-bottom: var(--space-2); }
   .hero-identity img { width: 56px; height: 56px; }
 
@@ -1288,6 +1286,12 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
 
   .sticky-bar { display: block; }
   .site-footer { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }
+}
+
+@media (max-width: 520px) {
+  .hero-identity { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+  .hero-identity img { width: 48px; height: 48px; }
+  .hero-school, .hero-purpose { font-size: clamp(11px, 3.45vw, 16px); }
 }
 
 @media (max-width: 375px) {
