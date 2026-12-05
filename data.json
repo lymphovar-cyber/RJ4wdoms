@@ -56,44 +56,37 @@
   "peerComparison": [
     {
       "institution": "温州医科大学仁济学院",
-      "motherSchoolListed": true,
       "independentListed": false,
       "region": "华东（浙江）"
     },
     {
       "institution": "南方医科大学康达学院",
-      "motherSchoolListed": true,
       "independentListed": false,
       "region": "华南（广东）"
     },
     {
       "institution": "安徽医科大学临床医学院",
-      "motherSchoolListed": true,
       "independentListed": false,
       "region": "华东（安徽）"
     },
     {
       "institution": "河北医科大学临床医学院",
-      "motherSchoolListed": true,
       "independentListed": false,
       "region": "华北（河北）"
     },
     {
       "institution": "昆明医科大学海源学院",
-      "motherSchoolListed": true,
       "independentListed": false,
       "region": "西南（云南）"
     },
     {
       "institution": "天津医科大学临床医学院",
-      "motherSchoolListed": true,
       "independentListed": true,
       "region": "华北（天津）",
       "highlight": true
     },
     {
       "institution": "新乡医学院三全学院（现豫北医学院）",
-      "motherSchoolListed": true,
       "independentListed": true,
       "year_listed": 2018,
       "region": "华中（河南）",

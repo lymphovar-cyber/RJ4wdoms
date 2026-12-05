@@ -496,7 +496,7 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
               linear-gradient(145deg, #102746, #24466b);
 }
 
-.precedents-section .container > h2, .precedents-section .sub-heading, .precedents-section .mobile-table-hint {
+.precedents-section .container > h2, .precedents-section .sub-heading {
   color: var(--bg-card);
 }
 
@@ -628,8 +628,6 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
   margin-bottom: var(--space-2);
   background: var(--bg-card);
 }
-
-.mobile-table-hint { display: none; }
 
 .peer-table {
   width: 100%;
@@ -1268,21 +1266,12 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
     padding: var(--space-5) 0;
   }
 
-  /* Peer table becomes internally scrollable, NOT page-level overflow */
-  .table-scroll-wrap {
-    max-width: 100%;
-  }
-
-  .peer-table {
-    min-width: 480px;
-  }
-
-  .mobile-table-hint {
-    display: block;
-    color: var(--color-muted);
-    font-size: 0.8125rem;
-    margin-bottom: var(--space-1);
-  }
+  .peer-table { table-layout: fixed; }
+  .peer-table thead th, .peer-table td, .peer-table tbody th { padding-inline: var(--space-1); }
+  .peer-table thead th:nth-child(2) { width: 114px; }
+  .peer-table thead th:nth-child(3) { width: 100px; }
+  .peer-table td, .peer-table tbody th { white-space: normal; overflow-wrap: anywhere; }
+  .peer-table td svg { flex: none; }
 
   .sticky-bar { display: block; }
   .site-footer { padding-bottom: calc(104px + env(safe-area-inset-bottom, 0px)); }

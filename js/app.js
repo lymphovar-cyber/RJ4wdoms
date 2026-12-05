@@ -26,7 +26,7 @@ const FALLBACK_DATA = {
     ["安徽医科大学临床医学院", "华东（安徽）"], ["河北医科大学临床医学院", "华北（河北）"],
     ["昆明医科大学海源学院", "西南（云南）"], ["天津医科大学临床医学院", "华北（天津）", true],
     ["新乡医学院三全学院（现豫北医学院）", "华中（河南）", true, 2018]
-  ].map(([institution, region, listed, year_listed]) => ({ institution, region, motherSchoolListed: true, independentListed: Boolean(listed), highlight: Boolean(listed), year_listed })),
+  ].map(([institution, region, listed, year_listed]) => ({ institution, region, independentListed: Boolean(listed), highlight: Boolean(listed), year_listed })),
   voices: [],
   faqItems: [
     { question: "签名后需要向学院发建言信吗？", answer: "寄信由你自行决定。个人签名可在本页生成和复制。若选择向学院实名建言，收件方会看到你主动填写的身份信息。" },
@@ -194,7 +194,7 @@ function render() {
     return `<span class="${value ? "badge-yes" : "badge-no"}">${lineIcon(value)}${value ? listedLabel : "未查到条目"}</span>`;
   };
   byId("peerTable").tBodies[0].innerHTML = rows("peerComparison").filter(item => text(item.institution)).map(item =>
-    `<tr${item.highlight ? ' class="row-highlight"' : ""}><th scope="row">${html(item.institution)}</th><td>${badge(item.motherSchoolListed)}</td><td>${badge(item.independentListed, item.year_listed)}</td><td>${html(item.region)}</td></tr>`
+    `<tr${item.highlight ? ' class="row-highlight"' : ""}><th scope="row">${html(item.institution)}</th><td>${badge(item.independentListed, item.year_listed)}</td><td>${html(item.region)}</td></tr>`
   ).join("");
 
   const voices = data.voicesConfirmed === true ? rows("voices").filter(item => text(item.content)) : [];
