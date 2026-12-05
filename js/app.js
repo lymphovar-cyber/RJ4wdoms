@@ -63,6 +63,7 @@ const FALLBACK_DATA = {
 };
 
 const byId = id => document.getElementById(id);
+const defaultDeanUrl = byId("deanMailBtn").href;
 const isRecord = value => Boolean(value && typeof value === "object" && !Array.isArray(value));
 const text = (value, fallback = "") => typeof value === "string" && value.trim() && !/TODO|\{\{.*\}\}/i.test(value) ? value.trim() : fallback;
 const html = value => text(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
@@ -193,9 +194,8 @@ function render() {
   ).join("");
 
   const contactsVerified = data.contactInfo.schoolContactsVerified === true;
-  setLink("deanMailBtn", contactsVerified && (contactUrl(data.contactInfo.deanUrl) || contactUrl(data.contactInfo.deanEmail)));
+  setLink("deanMailBtn", (contactsVerified && (contactUrl(data.contactInfo.deanUrl) || contactUrl(data.contactInfo.deanEmail))) || defaultDeanUrl);
   setLink("academicMailBtn", contactsVerified && contactUrl(data.contactInfo.academicAffairsEmail) || webUrl(data.contactInfo.academicAffairsUrl));
-  byId("mailPending").hidden = !byId("deanMailBtn").hidden;
   const github = webUrl(data.contactInfo.githubUrl);
   setLink("githubLink", github && new URL(github).hostname === "github.com" ? github : "");
 
@@ -595,7 +595,7 @@ function bindSignatureForm() {
         throw new Error("Signature not confirmed");
       }
     } catch {
-      status.textContent = "未能确认写入。填写内容已保留，可直接重试，重试不会重复计数。";
+      status.textContent = "暂无法确认签名是否写入。填写内容已保留，可尝试切换网络后重试，重试不会重复计数。";
     } finally {
       busy = false;
       renderControls();

@@ -193,7 +193,7 @@
         </details>
 
         <details class="step-card optional-letter">
-          <summary><span>向院长信箱递交建言</span><small>可选</small><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <summary><span>向学院或学校递交建言</span><small>可选</small><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
           <div class="step-body">
             <p>可修改建言信并复制。由你决定是否署名、通过学院公开渠道递交。</p>
             <div class="letter-wrapper">
@@ -204,16 +204,20 @@
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 一键复制建言信全文
               </button>
-              <a class="btn btn-outline" id="deanMailBtn" target="_blank" rel="noopener" hidden>
+              <a class="btn btn-outline" id="deanMailBtn" href="https://rjxy.wmu.edu.cn/message.jsp?urltype=tree.TreeTempUrl&amp;wbtreeid=1326" target="_blank" rel="noopener">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                院长信箱
+                仁济学院院长信箱
+              </a>
+              <a class="btn btn-outline" id="presidentMailBtn" href="mailto:president@wmu.edu.cn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                温州医科大学校长信箱
               </a>
               <a class="btn btn-outline" id="academicMailBtn" target="_blank" rel="noopener" hidden>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
                 温医大教务处联系方式
               </a>
             </div>
-            <p class="pending-note" id="mailPending">递交前请在<a href="https://rjxy.wmu.edu.cn/" target="_blank" rel="noopener">学院官网</a>核对公开联系方式。</p>
+            <p class="pending-note"><strong>若已有人投递，请勿重复投递。</strong></p>
           </div>
         </details>
 
@@ -290,6 +294,6 @@
     <span id="toastMsg"></span>
   </div>
 
-  <script src="js/app.js?v=share-v3"></script>
+  <script src="js/app.js?v=contacts-v4"></script>
 </body>
 </html>
