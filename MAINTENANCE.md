@@ -26,11 +26,11 @@ npx wrangler@4 d1 migrations apply rj4wdoms-signatures --remote
 npx wrangler@4 deploy
 ```
 
-确认部署输出的 HTTPS 地址可访问，在其后加 `/api/signatures`，将完整接口地址填入站点的 `data.json` → `contactInfo.signatureApiUrl`。推送前先用浏览器访问接口，确认返回 `{"total":0}`（空库）。GitHub Pages 更新后，用国内网络的微信、QQ 分别测试匿名提交、总数刷新和撤回。启用在线签名后，页面使用 D1 的当前有效记录数。若停用在线签名，将 `signatureApiUrl` 设回 `null`。
+确认部署输出的 HTTPS 地址可访问，在其后加 `/api/signatures`，将完整接口地址填入站点的 `data.json` → `contactInfo.signatureApiUrl`。推送前确认接口返回有效签名总数。GitHub Pages 更新后，用国内网络的微信、QQ 分别测试带署名提交、总数刷新和撤回。启用在线签名后，页面使用 D1 的当前有效记录数。若停用在线签名，将 `signatureApiUrl` 设回 `null`。
 
 在本地先执行 `npx wrangler@4 d1 migrations apply rj4wdoms-signatures --local`，再运行 `npx wrangler@4 dev --var SITE_ORIGIN:http://127.0.0.1:8080`。将本地静态站通过 `http://127.0.0.1:8080` 打开，测试时把 `signatureApiUrl` 指向 `http://127.0.0.1:8787/api/signatures`。发布前恢复线上 HTTPS 地址或 `null`。
 
-签名表只保存身份类别、选填署名、时间和撤回码哈希。公开接口不会返回签名明细。仅授予负责联署的维护人员 D1 访问权限，避免导出或传播签名。有效记录在 180 天后停止计数，Worker 的每日定时任务清理已到期记录。撤回会立即清除活动记录中的身份和署名，短期留存凭证哈希以防止延迟请求恢复已撤回的签名。Cloudflare 的 [D1 恢复历史](https://developers.cloudflare.com/d1/reference/time-travel/) 仍可能短期包含已删除记录。请在生产环境维持请求内容日志关闭。接口按 IP 作基础限流，签名统计按有效提交计数，未验证参与者身份。同一次请求重试沿用同一份凭证。
+签名表保存身份类别、署名、选填留言、时间和撤回码哈希。公开接口不会返回签名明细。仅授予负责联署的维护人员 D1 访问权限，避免导出或传播签名。有效记录在 180 天后停止计数，Worker 的每日定时任务清理已到期记录。撤回会立即清除活动记录中的身份、署名和留言，短期留存凭证哈希以防止延迟请求恢复已撤回的签名。Cloudflare 的 [D1 恢复历史](https://developers.cloudflare.com/d1/reference/time-travel/) 仍可能短期包含已删除记录。请在生产环境维持请求内容日志关闭。接口按 IP 作基础限流，签名统计按有效提交计数，未验证参与者身份。同一次请求重试沿用同一份凭证。
 
 ## 本地预览
 

@@ -689,6 +689,7 @@ code {
 .identity-options input { flex: none; accent-color: var(--color-navy); width: 18px; height: 18px; }
 .signature-name { display: block; margin-bottom: var(--space-1); }
 .signature-name span { color: var(--color-muted); font-size: 0.8125rem; font-weight: 400; }
+.signature-message-label { margin-top: var(--space-2); }
 .signature-management { margin-top: var(--space-2); }
 .signature-management summary { cursor: pointer; color: var(--color-navy); font-weight: 700; }
 .signature-management label { display: block; margin: var(--space-1) 0; }
@@ -704,6 +705,7 @@ code {
   color: var(--color-primary-text);
   font: inherit;
 }
+.signature-input.signature-message { display: block; max-width: none; min-height: 112px; resize: vertical; }
 .optional-letter { display: block; padding: 0; }
 .optional-letter summary {
   display: flex;

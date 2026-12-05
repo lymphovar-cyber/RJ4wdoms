@@ -31,7 +31,7 @@ const FALLBACK_DATA = {
     { question: "签名后需要向学院发建言信吗？", answer: "寄信由你自行决定。个人签名可在本页生成和复制。若选择向学院实名建言，收件方会看到你主动填写的身份信息。" },
     { question: "独立学院能申请 WDOMS 吗？和专业认证有什么区别？", answer: "已有独立学院可作为核对先例。WDOMS 是院校名录，WCAME 负责国内临床医学专业认证，两者有各自的审核口径。" },
     { question: "我们的立场是什么？", answer: "坚持合法、理性、建设性和非对抗。我们尊重学院的评估和决策，建议从事实出发，通过学院公开渠道沟通。" },
-    { question: "署名会公开吗？如何撤回？", answer: "在线签名开启后，提交才会记录身份、选填署名和时间。公开页面只展示签名总数。提交后可在「查看撤回码或撤回签名」中保存撤回码。建言信由你自行递交。" },
+    { question: "署名和留言会公开吗？如何撤回？", answer: "在线签名提交后会保存身份、署名、选填留言和提交时间。公开页面只展示签名总数。提交后可在「查看撤回码或撤回签名」中保存撤回码。建言信由你自行递交。" },
     { question: "页面数据如何更新？", answer: "维护者依据官方名录复核院校状态。在线签名开启后，由签名数据库提供当前有效提交数。" }
   ],
   letterTemplate: `尊敬的学院领导、各位老师：
@@ -75,7 +75,6 @@ let initialLetter = "";
 let signatureTotal = null;
 let signatureRequestVersion = 0;
 const TOKEN_FORMAT = /^[a-f0-9]{64}$/;
-const IDENTITIES = { student: "在校学生", overseas: "正在海外读硕博", domestic: "已在国内读硕博或工作" };
 
 function webUrl(value) {
   try {
@@ -388,6 +387,7 @@ function bindSignatureForm() {
   const output = byId("signatureOutput");
   const fields = signatureForm.querySelector("fieldset");
   const nameInput = byId("signName");
+  const messageInput = byId("signMessage");
   const submit = byId("submitSignature");
   const status = byId("signatureStatus");
   const management = byId("signatureManagement");
@@ -420,7 +420,7 @@ function bindSignatureForm() {
 
   function renderControls() {
     const signed = Boolean(receipt?.expiresAt && receipt.expiresAt > Date.now());
-    fields.disabled = nameInput.disabled = submit.disabled = busy || signed;
+    fields.disabled = nameInput.disabled = messageInput.disabled = submit.disabled = busy || signed;
     code.disabled = withdraw.disabled = copyCode.disabled = busy;
     submit.textContent = signed ? "已提交签名" : endpoint ? "提交签名" : "生成并复制签名";
   }
@@ -431,7 +431,7 @@ function bindSignatureForm() {
     setLink("signLink", formUrl);
     management.hidden = !endpoint;
     byId("formPending").textContent = endpoint
-      ? "提交即同意倡议维护者将身份、选填署名和提交时间保存在 Cloudflare，用于联署统计。署名可留空，请勿填写学号或联系方式。公开页面只显示总数。有效记录保留 180 天，可凭撤回码提前撤回。到期或撤回后，Cloudflare 的恢复历史仍可能短期保留记录。"
+      ? "提交即同意倡议维护者将身份、署名、选填留言和提交时间保存在 Cloudflare，用于联署。请勿填写学号或联系方式。公开页面只显示总数。有效记录保留 180 天，可凭撤回码提前撤回。到期或撤回后，Cloudflare 的恢复历史仍可能短期保留记录。"
       : formUrl ? "个人签名只在本机生成。参加集中联署，请到表单提交并阅读隐私说明。"
         : "站点目前未开放集中收集。可以生成个人签名，自行保留或分享。";
     if (endpoint) {
@@ -453,19 +453,27 @@ function bindSignatureForm() {
   });
   signatureForm.addEventListener("submit", async event => {
     event.preventDefault();
-    const identity = signatureForm.elements.identity.value;
-    if (busy || !Object.prototype.hasOwnProperty.call(IDENTITIES, identity)) return;
+    const selectedIdentity = fields.querySelector('input[name="identity"]:checked');
+    if (busy || !selectedIdentity) return;
+    const identity = selectedIdentity.value;
     const name = nameInput.value.trim();
+    const message = messageInput.value.trim();
+    if (!name || name.length > 40 || /[\x00-\x1f\x7f-\x9f]/.test(name)) {
+      status.textContent = "请填写有效的署名，最多 40 个字符。";
+      nameInput.focus();
+      return;
+    }
+    if (message.length > 500 || /[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(message)) {
+      status.textContent = "留言最多 500 字，请移除无效字符。";
+      messageInput.focus();
+      return;
+    }
     if (!endpoint) {
-      const signature = `我支持温州医科大学仁济学院评估申请世界医学院校名录（WDOMS），并向同学公开可分享的进展。\n身份：${IDENTITIES[identity]}\n署名：${name || "匿名"}`;
+      const signature = `我支持温州医科大学仁济学院评估申请世界医学院校名录（WDOMS），并向同学公开可分享的进展。\n身份：${selectedIdentity.closest("label").textContent.trim()}\n署名：${name}` + (message ? `\n想说的话：${message}` : "");
       output.value = signature;
       output.hidden = false;
       if (await copyText(signature)) showToast("个人签名已复制");
       else { output.focus(); output.select(); showToast("请长按文本手动复制签名"); }
-      return;
-    }
-    if (name.length > 40 || /[\x00-\x1f\x7f-\x9f]/.test(name)) {
-      status.textContent = "署名最多 40 个字符，请移除控制字符后重试。";
       return;
     }
     receipt = loadReceipt() || receipt;
@@ -486,7 +494,7 @@ function bindSignatureForm() {
     renderControls();
     status.textContent = "正在提交签名…";
     try {
-      const response = await requestSignatures(endpoint, "POST", { identity, name, token: receipt.token });
+      const response = await requestSignatures(endpoint, "POST", { identity, name, message, token: receipt.token });
       const expiry = response.data?.expiresAt;
       const alreadyRecorded = response.status === 409 && response.data?.error === "already_recorded";
       if ((response.ok || alreadyRecorded) && Number.isSafeInteger(expiry) && expiry > Date.now() && updateSignatureTotal(response.data?.total)) {
@@ -501,6 +509,8 @@ function bindSignatureForm() {
         status.textContent = "原签名已撤回。如需重新参与，请再次提交。";
       } else if (response.status === 429) {
         status.textContent = "操作过于频繁，请稍后重试。";
+      } else if (response.status === 400 && response.data?.error === "invalid_input") {
+        status.textContent = "签名资料未通过校验。请检查填写内容，或刷新到新版后重试。";
       } else {
         throw new Error("Signature not confirmed");
       }

@@ -9,7 +9,7 @@
   <meta property="og:type" content="website">
   <title>WDOMS 倡议 · 温州医科大学仁济学院</title>
   <link rel="icon" href="assets/seal.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="css/styles.css?v=signatures">
+  <link rel="stylesheet" href="css/styles.css?v=signatures-v2">
 </head>
 <body>
   <nav class="top-nav" id="topNav" aria-label="主导航">
@@ -145,13 +145,18 @@
               <fieldset class="identity-picker">
                 <legend>我的身份</legend>
                 <div class="identity-options">
-                  <label><input type="radio" name="identity" value="student" required><span>在校学生</span></label>
-                  <label><input type="radio" name="identity" value="overseas"><span>正在海外读硕博</span></label>
-                  <label><input type="radio" name="identity" value="domestic"><span>已在国内读硕博或工作</span></label>
+                  <label><input type="radio" name="identity" value="wmu_medical" required><span>在校医学专业WMUer</span></label>
+                  <label><input type="radio" name="identity" value="wmu_nonmedical"><span>在校非医学专业WMUer</span></label>
+                  <label><input type="radio" name="identity" value="domestic"><span>国内研究生在读/工作</span></label>
+                  <label><input type="radio" name="identity" value="overseas"><span>海外研究生在读/工作</span></label>
+                  <label><input type="radio" name="identity" value="other_student"><span>外校学生</span></label>
+                  <label><input type="radio" name="identity" value="public"><span>社会人士</span></label>
                 </div>
               </fieldset>
-              <label class="signature-name" for="signName">署名 <span>选填</span></label>
-              <input type="text" id="signName" class="signature-input" maxlength="40" autocomplete="off">
+              <label class="signature-name" for="signName">署名 <span>必填</span></label>
+              <input type="text" id="signName" class="signature-input" maxlength="40" autocomplete="off" required>
+              <label class="signature-name signature-message-label" for="signMessage">想说的话 <span>选填，最多 500 字</span></label>
+              <textarea id="signMessage" class="signature-input signature-message" rows="4" maxlength="500"></textarea>
               <p class="pending-note" id="formPending">站点目前未开放集中收集。可以生成个人签名，自行保留或分享。</p>
               <div class="action-links">
                 <button class="btn btn-primary" id="submitSignature" type="submit">生成并复制签名</button>
@@ -271,6 +276,6 @@
     <span id="toastMsg"></span>
   </div>
 
-  <script src="js/app.js?v=signatures"></script>
+  <script src="js/app.js?v=signatures-v2"></script>
 </body>
 </html>
