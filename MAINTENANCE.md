@@ -32,6 +32,10 @@ npx wrangler@4 deploy
 
 签名表保存身份类别、署名（匿名时为空）、选填留言、时间和撤回码哈希。新版表单在提交前告知留言将公开，并在提交时明确标记公开。历史留言和旧版表单的留言保持私密。仅在参与者同意公开署名时展示署名和身份，其他公开留言以匿名显示。名单不返回签署时间或撤回码。仅授予负责联署的维护人员 D1 访问权限，避免导出或传播签名。有效记录在 180 天后停止计数，Worker 的每日定时任务清理已到期记录。撤回会立即清除活动记录中的身份、署名和留言，短期留存凭证哈希以防止延迟请求恢复已撤回的签名。Cloudflare 的 [D1 恢复历史](https://developers.cloudflare.com/d1/reference/time-travel/) 仍可能短期包含已删除记录。请在生产环境维持请求内容日志关闭。接口按 IP 作基础限流，签名统计按有效提交计数，未验证参与者身份。同一次请求重试沿用同一份凭证。
 
+## 公开名单备用入口
+
+公开名单优先请求 `contactInfo.publicSignatureApiUrl`，请求失败时尝试原 Worker。只读入口的源码和 Service Binding 配置位于 `worker/public-list/`，通过 `npx wrangler@4 pages deploy public --branch main` 发布。Cloudflare Pages 项目绑定 `rj4wdoms-api.acretiondisk.top`，阿里云 DNS 的同名 CNAME 指向 `rj4wdoms-public-list.pages.dev`。入口仅转发 `GET /api/signatures?view=public`，签名、撤回和凭证查询使用原接口。
+
 ## 本地预览
 
 - 直接打开 `index.html` 可以查看资料、生成个人签名、复制建言信和生成海报。

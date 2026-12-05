@@ -1,0 +1,10 @@
+name = "rj4wdoms-public-list"
+pages_build_output_dir = "./public"
+compatibility_date = "2025-12-01"
+
+[vars]
+SITE_ORIGIN = "https://lymphovar-cyber.github.io"
+
+[[services]]
+binding = "SIGNATURES"
+service = "rj4wdoms-signatures"

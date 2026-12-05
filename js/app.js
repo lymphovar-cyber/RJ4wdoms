@@ -9,6 +9,7 @@ const FALLBACK_DATA = {
   },
   contactInfo: {
     signatureApiUrl: null,
+    publicSignatureApiUrl: null,
     schoolContactsVerified: false,
     deanEmail: null,
     academicAffairsUrl: "https://jwc.wmu.edu.cn/bgpt/lxwm.htm",
@@ -122,10 +123,10 @@ function contactUrl(value) {
   return /^[\w.%+-]+@[\w.-]+\.[a-z]{2,}$/i.test(address) ? "mailto:" + address : webUrl(value);
 }
 
-function signatureEndpoint() {
+function signatureEndpoint(value = data.contactInfo.signatureApiUrl) {
   if (!window.isSecureContext || !window.crypto || typeof fetch !== "function") return "";
   try {
-    const url = new URL(text(data.contactInfo.signatureApiUrl));
+    const url = new URL(text(value));
     const local = url.protocol === "http:" && location.protocol === "http:" &&
       ["localhost", "127.0.0.1"].includes(location.hostname) && url.hostname === location.hostname;
     return (url.protocol === "https:" || local) && !url.username && !url.password && !url.search && !url.hash &&
@@ -248,6 +249,22 @@ async function requestSignatures(endpoint, method = "GET", payload) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+async function requestPublicSignatures(offset) {
+  const backup = signatureEndpoint(data.contactInfo.publicSignatureApiUrl);
+  for (const endpoint of new Set([backup, signatureEndpoint()].filter(Boolean))) {
+    const url = new URL(endpoint);
+    url.searchParams.set("view", "public");
+    url.searchParams.set("offset", String(offset));
+    try {
+      const { ok, data: result } = await requestSignatures(url.href);
+      if (ok && Array.isArray(result?.signatures) && typeof result.more === "boolean") return result;
+    } catch {
+      // Try the other address for the same public records.
+    }
+  }
+  throw new Error("List unavailable");
 }
 
 function updateSignatureTotal(total) {
@@ -570,8 +587,7 @@ function bindPublicSignatures(fields) {
   let offset = 0;
 
   async function load(reset) {
-    const endpoint = signatureEndpoint();
-    if (!endpoint || !panel.open) return;
+    if (panel.hidden || !panel.open) return;
     const current = ++revision;
     if (reset) {
       list.textContent = "";
@@ -580,14 +596,9 @@ function bindPublicSignatures(fields) {
     }
     more.disabled = true;
     status.textContent = "正在读取联署名单…";
-    const url = new URL(endpoint);
-    url.searchParams.set("view", "public");
-    url.searchParams.set("offset", String(offset));
     try {
-      const response = await requestSignatures(url.href);
+      const { signatures, more: hasMore } = await requestPublicSignatures(offset);
       if (current !== revision) return;
-      const signatures = response.data?.signatures;
-      if (!response.ok || !Array.isArray(signatures) || typeof response.data.more !== "boolean") throw new Error("List unavailable");
       for (const signature of signatures) {
         const row = document.createElement("li");
         const name = document.createElement("strong");
@@ -607,7 +618,7 @@ function bindPublicSignatures(fields) {
       }
       offset += signatures.length;
       status.textContent = offset ? "" : "还没有公开署名或留言。";
-      more.hidden = !response.data.more;
+      more.hidden = !hasMore;
       more.textContent = "查看更多";
     } catch {
       if (current !== revision) return;
@@ -708,7 +719,8 @@ function bindSignatureForm() {
     const formUrl = endpoint ? "" : webUrl(data.contactInfo.signUpFormUrl);
     setLink("signLink", formUrl);
     management.hidden = !endpoint;
-    byId("publicSignatures").hidden = byId("messageVisibility").hidden = !endpoint;
+    byId("publicSignatures").hidden = !endpoint && !signatureEndpoint(data.contactInfo.publicSignatureApiUrl);
+    byId("messageVisibility").hidden = !endpoint;
     byId("formPending").textContent = endpoint
       ? "提交即同意由倡议维护者将联署资料保存在 Cloudflare。匿名联署无需填写署名。有效记录保留 180 天，可凭撤回码提前撤回。到期或撤回后，Cloudflare 的恢复历史仍可能短期保留记录。"
       : formUrl ? "个人签名只在本机生成。参加集中联署，请到表单提交并阅读隐私说明。"

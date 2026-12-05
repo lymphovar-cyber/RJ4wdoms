@@ -23,6 +23,7 @@
   },
   "contactInfo": {
     "signatureApiUrl": "https://rj4wdoms-signatures.anacretiondisk.workers.dev/api/signatures",
+    "publicSignatureApiUrl": "https://rj4wdoms-api.acretiondisk.top/api/signatures",
     "schoolContactsVerified": false,
     "deanEmail": null,
     "academicAffairsEmail": null,
