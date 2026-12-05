@@ -89,22 +89,14 @@ function renderOpenLetter(letter) {
 
 function bindHeroBackground() {
   const hero = byId("hero");
-  const button = byId("heroMotion");
   const images = Array.from(hero.querySelectorAll(".hero-photo img"));
-  let paused = false;
 
   function update() {
     const ready = images.every(image => image.complete && image.naturalWidth);
-    button.hidden = !ready || reducedMotion.matches;
-    hero.classList.toggle("hero-rotates", !button.hidden);
-    hero.classList.toggle("hero-paused", paused || document.hidden);
-    button.textContent = paused ? "继续背景轮播" : "暂停背景轮播";
+    hero.classList.toggle("hero-rotates", ready && !reducedMotion.matches);
+    hero.classList.toggle("hero-paused", document.hidden);
   }
 
-  button.addEventListener("click", () => {
-    paused = !paused;
-    update();
-  });
   images.forEach(image => {
     image.addEventListener("load", update);
     image.addEventListener("error", update);
@@ -162,7 +154,7 @@ function readSignatureCount() {
 function statusInfo(key) {
   const school = data.schoolInfo[key];
   if (school.status === "LISTED") return { label: "已收录", english: "LISTED", kind: "listed" };
-  if (school.status === "NOT_LISTED") return { label: "未查到独立条目", english: "", kind: "not-listed" };
+  if (school.status === "NOT_LISTED") return { label: "未收录", english: "", kind: "not-listed" };
   return { label: "待核验", english: "UNVERIFIED", kind: "unknown" };
 }
 
