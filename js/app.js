@@ -76,6 +76,45 @@ let signatureTotal = null;
 let signatureRequestVersion = 0;
 const TOKEN_FORMAT = /^[a-f0-9]{64}$/;
 
+function renderOpenLetter(letter) {
+  const body = byId("openLetterBody");
+  const paragraphs = letter.split(/\r?\n[ \t]*\r?\n/).map(block => {
+    const heading = /^[一二三四五六七八九十]+、[^\r\n]+$/.test(block);
+    const element = document.createElement(heading ? "h3" : "p");
+    element.textContent = block;
+    return element;
+  });
+  body.replaceChildren(...paragraphs);
+}
+
+function bindHeroBackground() {
+  const hero = byId("hero");
+  const button = byId("heroMotion");
+  const images = Array.from(hero.querySelectorAll(".hero-photo img"));
+  let paused = false;
+
+  function update() {
+    const ready = images.every(image => image.complete && image.naturalWidth);
+    button.hidden = !ready || reducedMotion.matches;
+    hero.classList.toggle("hero-rotates", !button.hidden);
+    hero.classList.toggle("hero-paused", paused || document.hidden);
+    button.textContent = paused ? "继续背景轮播" : "暂停背景轮播";
+  }
+
+  button.addEventListener("click", () => {
+    paused = !paused;
+    update();
+  });
+  images.forEach(image => {
+    image.addEventListener("load", update);
+    image.addEventListener("error", update);
+  });
+  document.addEventListener("visibilitychange", update);
+  if (reducedMotion.addEventListener) reducedMotion.addEventListener("change", update);
+  else if (reducedMotion.addListener) reducedMotion.addListener(update);
+  update();
+}
+
 function webUrl(value) {
   try {
     const url = new URL(text(value));
@@ -180,6 +219,7 @@ function render() {
   const letter = byId("letterTextarea");
   const nextLetter = text(data.letterTemplate, FALLBACK_DATA.letterTemplate);
   if (letter.value === initialLetter && document.activeElement !== letter) letter.value = nextLetter;
+  if (initialLetter !== nextLetter) renderOpenLetter(nextLetter);
   initialLetter = nextLetter;
   revealCards();
 }
@@ -810,10 +850,25 @@ function bindSignatureForm() {
 }
 
 function bindEvents() {
+  bindHeroBackground();
   const letter = byId("letterTextarea");
   byId("copyLetterBtn").addEventListener("click", async () => {
-    if (!letter.value.trim()) { showToast("请先填写建言信"); return; }
-    if (await copyText(letter.value)) showToast("建言信全文已复制");
+    if (await copyText(initialLetter)) {
+      showToast("建言信全文已复制");
+    } else {
+      const selection = window.getSelection();
+      if (selection) {
+        const range = document.createRange();
+        range.selectNodeContents(byId("openLetterBody"));
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      showToast("未能自动复制，可长按公开信正文手动复制");
+    }
+  });
+  byId("copyLetterDraftBtn").addEventListener("click", async () => {
+    if (!letter.value.trim()) { showToast("请先填写投递副本"); return; }
+    if (await copyText(letter.value)) showToast("投递副本已复制");
     else { letter.focus(); letter.select(); showToast("未能自动复制，可长按文本手动复制"); }
   });
   byId("copyShareTextBtn").addEventListener("click", async () => {

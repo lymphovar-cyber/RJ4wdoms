@@ -10,18 +10,18 @@
   <title>WDOMS 倡议 · 温州医科大学仁济学院</title>
   <link rel="icon" href="assets/seal.jpg" type="image/jpeg">
   <link rel="stylesheet" href="assets/fonts/noto-sans-sc.css">
-  <link rel="stylesheet" href="assets/fonts/noto-serif-sc.css">
-  <link rel="stylesheet" href="css/styles.css?v=public-messages">
+  <link rel="stylesheet" href="assets/fonts/noto-serif-sc.css?v=open-letter">
+  <link rel="stylesheet" href="css/styles.css?v=campus-appeal">
 </head>
 <body>
   <nav class="top-nav" id="topNav" aria-label="主导航">
     <div class="nav-inner">
       <a href="#hero" class="nav-brand"><img src="assets/seal.jpg" width="32" height="32" alt=""><span>仁济 WDOMS 倡议</span></a>
       <div class="nav-links">
-        <a href="#impact">学生收益</a>
+        <a href="#impact">收益</a>
         <a href="#precedents">先例</a>
         <a href="#action">签名</a>
-        <a href="#faq">FAQ</a>
+        <a href="#letter">公开信</a>
       </div>
     </div>
   </nav>
@@ -29,6 +29,16 @@
   <main id="app">
     <!-- 1. Hero -->
     <section class="hero" id="hero">
+      <div class="hero-photos" aria-hidden="true">
+        <picture class="hero-photo">
+          <source media="(max-width: 700px)" srcset="assets/campus-dusk-800.webp">
+          <img src="assets/campus-dusk-1920.webp" width="1920" height="1080" fetchpriority="high" alt="">
+        </picture>
+        <picture class="hero-photo hero-photo-next">
+          <source media="(max-width: 700px)" srcset="assets/campus-daylight-800.webp">
+          <img src="assets/campus-daylight-1920.webp" width="1920" height="1080" fetchpriority="low" alt="">
+        </picture>
+      </div>
       <div class="container">
         <div class="hero-identity">
           <img src="assets/seal.jpg" width="72" height="72" alt="温州医科大学仁济学院校徽">
@@ -50,6 +60,7 @@
             <span>仁济学院本土临床 <strong class="status-word">未查到独立条目</strong></span>
           </span>
         </div>
+        <button class="hero-motion" id="heroMotion" type="button" hidden>暂停背景轮播</button>
       </div>
     </section>
 
@@ -81,7 +92,7 @@
       </div>
     </section>
     <!-- 3. 可行性与格局论证区 -->
-    <section class="section alt-bg" id="precedents">
+    <section class="section precedents-section" id="precedents">
       <div class="container">
         <h2>可行性与格局</h2>
 
@@ -120,7 +131,7 @@
     </section>
 
     <!-- 4. 阶梯行动区 -->
-    <section class="section" id="action">
+    <section class="section action-section" id="action">
       <div class="container">
         <h2>为仁济的国际发展签名</h2>
         <div class="progress-card" id="signatureProgress" hidden>
@@ -195,13 +206,19 @@
           </div>
         </details>
 
-        <details class="step-card optional-letter">
-          <summary><span>向学院或学校递交建言</span><small>可选</small><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-          <div class="step-body">
-            <p>可修改建言信并复制。由你决定是否署名、通过学院公开渠道递交。</p>
-            <div class="letter-wrapper">
-              <textarea id="letterTextarea" rows="12" spellcheck="false" aria-label="建言信内容"></textarea>
-            </div>
+      </div>
+    </section>
+
+    <section class="section letter-section" id="letter" aria-labelledby="letterTitle">
+      <div class="container">
+        <article class="open-letter">
+          <header class="open-letter-header">
+            <p>致学院与学校的公开信</p>
+            <h2 id="letterTitle">关于仁济学院申请加入 WDOMS 的建言</h2>
+          </header>
+          <div class="open-letter-body" id="openLetterBody"></div>
+          <div class="open-letter-actions">
+            <h3>向学院或学校递交建言（可选）</h3>
             <div class="action-links">
               <button class="btn btn-outline" id="copyLetterBtn" type="button">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
@@ -221,12 +238,21 @@
               </a>
             </div>
             <p class="pending-note"><strong>若已有人投递，请勿重复投递。</strong></p>
+            <details class="letter-editor" id="letterEditor">
+              <summary>编辑投递副本</summary>
+              <textarea id="letterTextarea" rows="12" spellcheck="false" aria-label="投递副本"></textarea>
+              <button class="btn btn-outline" id="copyLetterDraftBtn" type="button">复制投递副本</button>
+            </details>
           </div>
-        </details>
+        </article>
+      </div>
+    </section>
 
+    <section class="section share-section" id="share" aria-labelledby="shareTitle">
+      <div class="container">
         <div class="step-card">
           <div class="step-body">
-            <h3>把倡议分享给同学</h3>
+            <h2 id="shareTitle">把倡议分享给同学</h2>
             <div class="action-links">
               <button class="btn btn-outline" id="copyShareTextBtn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
@@ -263,7 +289,7 @@
     </section>
 
     <!-- 6. FAQ + 页脚 -->
-    <section class="section" id="faq">
+    <section class="section faq-section" id="faq">
       <div class="container">
         <h2>常见问题</h2>
         <div class="accordion" id="faqAccordion">
@@ -292,6 +318,6 @@
     <span id="toastMsg"></span>
   </div>
 
-  <script src="js/app.js?v=public-messages"></script>
+  <script src="js/app.js?v=campus-appeal"></script>
 </body>
 </html>
