@@ -31,7 +31,7 @@ const FALLBACK_DATA = {
     { question: "签名后需要向学院发建言信吗？", answer: "寄信由你自行决定。个人签名可在本页生成和复制。若选择向学院实名建言，收件方会看到你主动填写的身份信息。" },
     { question: "独立学院能申请 WDOMS 吗？和专业认证有什么区别？", answer: "已有独立学院可作为核对先例。WDOMS 是院校名录，WCAME 负责国内临床医学专业认证，两者有各自的审核口径。" },
     { question: "我们的立场是什么？", answer: "坚持合法、理性、建设性和非对抗。我们尊重学院的评估和决策，建议从事实出发，通过学院公开渠道沟通。" },
-    { question: "署名和留言会公开吗？如何撤回？", answer: "在线签名提交后会保存身份、署名、选填留言和提交时间。公开页面只展示签名总数。提交后可在「查看撤回码或撤回签名」中保存撤回码。建言信由你自行递交。" },
+    { question: "署名和留言会公开吗？如何撤回？", answer: "在线签名计入公开总数。只有勾选公开选项后，署名和身份才会出现在名单中。留言不公开。凭撤回码撤回签名后，该签名也会从公开名单移除。" },
     { question: "页面数据如何更新？", answer: "维护者依据官方名录复核院校状态。在线签名开启后，由签名数据库提供当前有效提交数。" }
   ],
   letterTemplate: `尊敬的学院领导、各位老师：
@@ -283,85 +283,159 @@ function pageUrl() {
   return /^https?:$/.test(location.protocol) ? location.origin + location.pathname : "";
 }
 
-function generatePoster() {
+function loadPosterImage(path) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = path;
+  });
+}
+
+async function generatePoster() {
   const preview = byId("posterPreview");
   const canvas = byId("posterCanvas");
   const image = byId("posterImg");
+  const download = byId("posterDownload");
+  const hint = byId("posterHint");
+  const button = byId("genPosterBtn");
+  if (button.disabled) return;
+  button.disabled = true;
   try {
-    const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("Canvas unavailable");
-    const tokens = getComputedStyle(document.documentElement);
-    const token = name => tokens.getPropertyValue(name).trim();
-    const fill = (content, x, y, font, color, maxWidth = 622) => {
-      ctx.font = font;
-      ctx.fillStyle = token(color);
-      ctx.fillText(content, x, y, maxWidth);
+    const seal = byId("hero").querySelector(".hero-identity img");
+    const qr = await loadPosterImage("assets/appeal-qr.png");
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Canvas unavailable");
+    const sans = '"PingFang SC", "Microsoft YaHei", sans-serif';
+    const serif = '"Songti SC", "STSong", "SimSun", Georgia, serif';
+    const paper = "#fbf6ef";
+    const wine = "#80293d";
+    const ink = "#241d22";
+    const muted = "#66545b";
+    const drawText = (content, y, font, color) => {
+      context.font = font;
+      context.fillStyle = color;
+      context.fillText(content, 375, y);
     };
-    const box = (color, x, y, width, height) => {
-      ctx.fillStyle = token(color);
-      ctx.fillRect(x, y, width, height);
-    };
-    const sans = token("--font-sans");
-    const serif = token("--font-serif");
-    const mono = token("--font-mono");
-    const stats = readStats();
-    box("--bg-base", 0, 0, 750, 1334);
-    box("--color-navy", 0, 0, 750, 208);
-    fill("WDOMS / 学生公共倡议", 64, 86, `700 30px ${sans}`, "--bg-card");
-    fill("温州医科大学仁济学院", 64, 142, `24px ${sans}`, "--bg-card");
-    fill("让世界查得到", 64, 320, `700 53px ${serif}`, "--color-primary-text");
-    fill("仁济医学", 64, 388, `700 53px ${serif}`, "--color-action");
-    box("--color-border", 64, 440, 622, 2);
-    ["mainCampus", "renjin"].forEach((key, index) => {
-      const state = statusInfo(key);
-      const color = state.kind === "listed" ? "--color-success" : state.kind === "not-listed" ? "--color-action" : "--color-muted";
-      const label = index ? "仁济学院本土临床" : "温州医科大学本部";
-      fill(`${label}：${state.label}`, 64, 512 + 56 * index, `26px ${mono}`, color);
-    });
-    fill("以同类院校先例为参照，推动学院评估申请。", 64, 660, `26px ${sans}`, "--color-body-text");
-    fill("收录不等于专业认证或境外执业资格。", 64, 710, `24px ${sans}`, "--color-body-text");
-    fill("理性 · 建设性 · 非对抗", 64, 760, `24px ${sans}`, "--color-muted");
-    box("--color-cool-bg", 64, 832, 622, 152);
-    if (stats.confirmed) {
-      fill(`联署进度  ${stats.count} / ${stats.target}`, 96, 894, `700 30px ${sans}`, "--color-navy", 558);
-      box("--color-border", 96, 934, 558, 8);
-      box("--color-navy", 96, 934, 558 * stats.progress / 100, 8);
-    } else {
-      fill("执医规划 · 硕博申请 · 临床交流", 96, 894, `700 29px ${sans}`, "--color-navy", 558);
-      fill("让仁济同学有自己的院校条目可查。", 96, 940, `25px ${sans}`, "--color-body-text", 558);
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+    context.fillStyle = paper;
+    context.fillRect(0, 0, 750, 1334);
+    context.strokeStyle = "#d8bbc0";
+    context.lineWidth = 2;
+    context.strokeRect(28, 28, 694, 1278);
+    context.fillStyle = wine;
+    context.fillRect(0, 0, 750, 12);
+    context.fillRect(0, 1322, 750, 12);
+    if (seal?.naturalWidth) {
+      context.save();
+      context.beginPath();
+      context.arc(375, 145, 49, 0, 2 * Math.PI);
+      context.clip();
+      context.drawImage(seal, 326, 96, 98, 98);
+      context.restore();
     }
-    fill("阅读倡议与参与方式", 64, 1080, `700 28px ${sans}`, "--color-navy");
-    const url = pageUrl();
-    if (url) {
-      ctx.font = `23px ${mono}`;
-      const lineCount = Math.max(1, Math.ceil(ctx.measureText(url).width / 622));
-      const lineSize = Math.ceil(url.length / Math.min(4, lineCount));
-      for (let offset = 0; offset < url.length; offset += lineSize) {
-        fill(url.slice(offset, offset + lineSize), 64, 1128 + (offset / lineSize) * 32, `23px ${mono}`, "--color-navy");
-      }
-    }
-    fill("官方名录：search.wdoms.org", 64, 1280, `21px ${sans}`, "--color-muted");
-    let png;
-    try { png = canvas.toDataURL("image/png"); } catch (error) { png = ""; }
-    if (!png || !png.startsWith("data:image/png")) {
-      canvas.hidden = false;
-      image.hidden = true;
-      byId("posterDownload").hidden = true;
-      byId("posterHint").textContent = "当前浏览器无法导出 PNG，可截图保存预览。";
-    } else {
-      canvas.hidden = true;
+    drawText("学生发起的联署倡议", 249, "600 28px " + sans, wine);
+    drawText("支持仁济学院", 363, "700 73px " + serif, ink);
+    drawText("申请加入 WDOMS", 455, "700 65px " + serif, wine);
+    context.fillStyle = "#cc9ba7";
+    context.fillRect(347, 528, 56, 3);
+    drawText("让境外机构通过世界医学院校名录", 590, "32px " + sans, ink);
+    drawText("查到仁济的医学教育信息。", 643, "32px " + sans, ink);
+    context.fillStyle = "#ffffff";
+    context.fillRect(185, 722, 380, 380);
+    context.imageSmoothingEnabled = false;
+    context.drawImage(qr, 215, 752, 320, 320);
+    context.imageSmoothingEnabled = true;
+    drawText("微信扫码阅读倡议 · 参与联署", 1173, "700 32px " + sans, wine);
+    drawText("学生公共倡议 · 非学院官方发布", 1238, "24px " + sans, muted);
+
+    let png = "";
+    try { png = canvas.toDataURL("image/png"); } catch {}
+    const exported = png.startsWith("data:image/png");
+    canvas.hidden = exported;
+    image.hidden = !exported;
+    download.hidden = !exported;
+    if (exported) {
       image.src = png;
-      image.hidden = false;
-      byId("posterDownload").href = png;
-      byId("posterDownload").hidden = false;
-      byId("posterHint").textContent = "微信内可长按图片保存；也可下载 PNG。";
+      download.href = png;
+    } else {
+      download.removeAttribute("href");
     }
+    hint.textContent = exported ? "微信内可长按图片保存，也可下载 PNG。" : "当前浏览器无法导出 PNG，可截图保存。";
     preview.hidden = false;
     preview.scrollIntoView({ block: "nearest", behavior: reducedMotion.matches ? "auto" : "smooth" });
-    showToast(png && png.startsWith("data:image/png") ? "海报已生成" : "海报已生成，当前仅支持截图保存");
-  } catch (error) {
-    showToast("海报生成失败，可先复制推荐文案");
+  } catch {
+    showToast("海报生成失败，可重试或复制推荐文案");
+  } finally {
+    button.disabled = false;
   }
+}
+
+function bindPublicSignatures(fields) {
+  const panel = byId("publicSignatures");
+  const list = byId("publicList");
+  const status = byId("publicListStatus");
+  const more = byId("publicListMore");
+  const labels = new Map(Array.from(fields.querySelectorAll('input[name="identity"]'), input =>
+    [input.value, input.closest("label").textContent.trim()]
+  ));
+  let revision = 0;
+  let offset = 0;
+
+  async function load(reset) {
+    const endpoint = signatureEndpoint();
+    if (!endpoint || !panel.open) return;
+    const current = ++revision;
+    if (reset) {
+      list.textContent = "";
+      more.hidden = true;
+      offset = 0;
+    }
+    more.disabled = true;
+    status.textContent = "正在读取联署名单…";
+    const url = new URL(endpoint);
+    url.searchParams.set("view", "public");
+    url.searchParams.set("offset", String(offset));
+    try {
+      const response = await requestSignatures(url.href);
+      if (current !== revision) return;
+      const signatures = response.data?.signatures;
+      if (!response.ok || !Array.isArray(signatures) || typeof response.data.more !== "boolean") throw new Error("List unavailable");
+      for (const signature of signatures) {
+        const row = document.createElement("li");
+        const name = document.createElement("strong");
+        const identity = document.createElement("span");
+        name.dir = "auto";
+        name.textContent = signature.name;
+        identity.textContent = labels.get(signature.identity) || "";
+        row.append(name, identity);
+        list.append(row);
+      }
+      offset += signatures.length;
+      status.textContent = offset ? "" : "还没有参与者选择公开署名。";
+      more.hidden = !response.data.more;
+      more.textContent = "查看更多";
+    } catch {
+      if (current !== revision) return;
+      status.textContent = "暂时无法读取联署名单。";
+      more.hidden = false;
+      more.textContent = "重试";
+    } finally {
+      if (current === revision) more.disabled = false;
+    }
+  }
+
+  panel.addEventListener("toggle", () => {
+    if (panel.open) load(true);
+    else {
+      revision++;
+      list.textContent = "";
+      more.hidden = true;
+    }
+  });
+  more.addEventListener("click", () => load(false));
+  return () => load(true);
 }
 
 let cardObserver;
@@ -388,6 +462,8 @@ function bindSignatureForm() {
   const fields = signatureForm.querySelector("fieldset");
   const nameInput = byId("signName");
   const messageInput = byId("signMessage");
+  const publicListingInput = byId("signPublic");
+  const refreshPublicList = bindPublicSignatures(fields);
   const submit = byId("submitSignature");
   const status = byId("signatureStatus");
   const management = byId("signatureManagement");
@@ -420,7 +496,7 @@ function bindSignatureForm() {
 
   function renderControls() {
     const signed = Boolean(receipt?.expiresAt && receipt.expiresAt > Date.now());
-    fields.disabled = nameInput.disabled = messageInput.disabled = submit.disabled = busy || signed;
+    fields.disabled = nameInput.disabled = messageInput.disabled = publicListingInput.disabled = submit.disabled = busy || signed;
     code.disabled = withdraw.disabled = copyCode.disabled = busy;
     submit.textContent = signed ? "已提交签名" : endpoint ? "提交签名" : "生成并复制签名";
   }
@@ -430,8 +506,9 @@ function bindSignatureForm() {
     const formUrl = endpoint ? "" : webUrl(data.contactInfo.signUpFormUrl);
     setLink("signLink", formUrl);
     management.hidden = !endpoint;
+    byId("publicListConsent").hidden = byId("publicSignatures").hidden = !endpoint;
     byId("formPending").textContent = endpoint
-      ? "提交即同意倡议维护者将身份、署名、选填留言和提交时间保存在 Cloudflare，用于联署。请勿填写学号或联系方式。公开页面只显示总数。有效记录保留 180 天，可凭撤回码提前撤回。到期或撤回后，Cloudflare 的恢复历史仍可能短期保留记录。"
+      ? "提交即同意倡议维护者将身份、署名、选填留言和提交时间保存在 Cloudflare，用于联署。请勿填写学号或联系方式。留言不公开。有效记录保留 180 天，可凭撤回码提前撤回。到期或撤回后，Cloudflare 的恢复历史仍可能短期保留记录。"
       : formUrl ? "个人签名只在本机生成。参加集中联署，请到表单提交并阅读隐私说明。"
         : "站点目前未开放集中收集。可以生成个人签名，自行保留或分享。";
     if (endpoint) {
@@ -494,7 +571,9 @@ function bindSignatureForm() {
     renderControls();
     status.textContent = "正在提交签名…";
     try {
-      const response = await requestSignatures(endpoint, "POST", { identity, name, message, token: receipt.token });
+      const response = await requestSignatures(endpoint, "POST", {
+        identity, name, message, publicListing: publicListingInput.checked, token: receipt.token
+      });
       const expiry = response.data?.expiresAt;
       const alreadyRecorded = response.status === 409 && response.data?.error === "already_recorded";
       if ((response.ok || alreadyRecorded) && Number.isSafeInteger(expiry) && expiry > Date.now() && updateSignatureTotal(response.data?.total)) {
@@ -502,6 +581,7 @@ function bindSignatureForm() {
         signatureForm.reset();
         status.textContent = alreadyRecorded ? "此前的签名已记录。本次修改未覆盖原记录。" : "签名已记录。请保存撤回码。";
         management.open = true;
+        refreshPublicList();
       } else if (response.status === 409 && response.data?.error === "withdrawn") {
         saveReceipt(null);
         code.value = "";
@@ -548,6 +628,7 @@ function bindSignatureForm() {
       if (receipt?.token === token) saveReceipt(null);
       code.value = receipt?.token || "";
       status.textContent = "此撤回码对应的有效签名已清除。";
+      refreshPublicList();
     } catch {
       status.textContent = "未能确认撤回，请保留撤回码并稍后重试。";
     } finally {

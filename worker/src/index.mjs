@@ -4,6 +4,7 @@ const TOKEN_FORMAT = /^[a-f0-9]{64}$/;
 const DAY = 24 * 60 * 60 * 1000;
 const RETENTION = 180 * DAY;
 const BODY_LIMIT = 4096;
+const PUBLIC_PAGE_SIZE = 20;
 
 function respond(origin, status, payload, extraHeaders = {}) {
   const headers = {
@@ -46,20 +47,28 @@ function countStatement(database, now) {
   return database.prepare("SELECT COUNT(*) AS total FROM signatures WHERE identity IS NOT NULL AND expires_at > ?").bind(now);
 }
 
-async function sign(database, hash, identity, name, message, now) {
+async function listPublic(database, now, offset) {
+  const { results } = await database.prepare(
+    "SELECT display_name AS name, identity FROM signatures WHERE public_listing = 1 AND identity IS NOT NULL AND display_name IS NOT NULL AND expires_at > ? ORDER BY created_at DESC, token_hash DESC LIMIT ? OFFSET ?"
+  ).bind(now, PUBLIC_PAGE_SIZE + 1, offset).all();
+  return { signatures: results.slice(0, PUBLIC_PAGE_SIZE), more: results.length > PUBLIC_PAGE_SIZE };
+}
+
+async function sign(database, hash, identity, name, message, publicListing, now) {
   const [write, record, count] = await database.batch([
     database.prepare(`
-      INSERT INTO signatures (token_hash, identity, display_name, message, created_at, expires_at)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO signatures (token_hash, identity, display_name, message, public_listing, created_at, expires_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(token_hash) DO UPDATE SET identity = excluded.identity, display_name = excluded.display_name,
-        message = excluded.message, created_at = excluded.created_at, expires_at = excluded.expires_at
+        message = excluded.message, public_listing = excluded.public_listing,
+        created_at = excluded.created_at, expires_at = excluded.expires_at
       WHERE signatures.expires_at <= excluded.created_at
-    `).bind(hash, identity, name, message, now, now + RETENTION),
+    `).bind(hash, identity, name, message, publicListing, now, now + RETENTION),
     database.prepare(`
       SELECT expires_at, identity IS NULL AS withdrawn,
-        (identity IS ? AND display_name IS ? AND message IS ?) AS matches_input
+        (identity IS ? AND display_name IS ? AND message IS ? AND public_listing IS ?) AS matches_input
       FROM signatures WHERE token_hash = ?
-    `).bind(identity, name, message, hash),
+    `).bind(identity, name, message, publicListing, hash),
     countStatement(database, now)
   ]);
   const row = record.results[0];
@@ -74,7 +83,8 @@ async function withdraw(database, hash, now) {
     database.prepare(`
       INSERT INTO signatures (token_hash, identity, display_name, created_at, expires_at)
       VALUES (?, NULL, NULL, ?, ?)
-      ON CONFLICT(token_hash) DO UPDATE SET identity = NULL, display_name = NULL, message = NULL, expires_at = excluded.expires_at
+      ON CONFLICT(token_hash) DO UPDATE SET identity = NULL, display_name = NULL, message = NULL,
+        public_listing = 0, expires_at = excluded.expires_at
       WHERE signatures.identity IS NOT NULL OR signatures.expires_at <= excluded.created_at
     `).bind(hash, now, now + DAY),
     countStatement(database, now)
@@ -87,7 +97,8 @@ export default {
     const requestOrigin = request.headers.get("Origin");
     const origin = requestOrigin === env.SITE_ORIGIN ? requestOrigin : null;
     const method = request.method;
-    if (new URL(request.url).pathname !== PATH) return respond(origin, 404, { error: "not_found" });
+    const url = new URL(request.url);
+    if (url.pathname !== PATH) return respond(origin, 404, { error: "not_found" });
     if (!origin && (requestOrigin || method !== "GET")) return respond(null, 403, { error: "origin_not_allowed" });
     if (method === "OPTIONS") {
       return respond(origin, 204, null, {
@@ -107,7 +118,14 @@ export default {
         return respond(origin, 429, { error: "rate_limit" }, { "Retry-After": "60" });
       }
       const now = Date.now();
-      if (method === "GET") return respond(origin, 200, await countStatement(env.DB, now).first());
+      if (method === "GET") {
+        if (url.searchParams.get("view") === "public") {
+          const offset = Number(url.searchParams.get("offset") || "0");
+          if (!Number.isSafeInteger(offset) || offset < 0) return respond(origin, 400, { error: "invalid_offset" });
+          return respond(origin, 200, await listPublic(env.DB, now, offset));
+        }
+        return respond(origin, 200, await countStatement(env.DB, now).first());
+      }
       if (request.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
         return respond(origin, 415, { error: "expected_json" });
       }
@@ -122,10 +140,12 @@ export default {
       const name = typeof body.name === "string" ? body.name.trim() : "";
       const message = typeof body.message === "string" ? body.message.replace(/\r\n?/g, "\n").trim() : "";
       if (!IDENTITIES.has(body.identity) || !name || name.length > 40 || /[\x00-\x1f\x7f-\x9f]/.test(name) ||
-          (body.message !== undefined && typeof body.message !== "string") || message.length > 500 || /[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(message)) {
+          (body.message !== undefined && typeof body.message !== "string") ||
+          (body.publicListing !== undefined && typeof body.publicListing !== "boolean") ||
+          message.length > 500 || /[\x00-\x08\x0b-\x1f\x7f-\x9f]/.test(message)) {
         return respond(origin, 400, { error: "invalid_input" });
       }
-      const result = await sign(env.DB, hash, body.identity, name, message || null, now);
+      const result = await sign(env.DB, hash, body.identity, name, message || null, body.publicListing === true ? 1 : 0, now);
       return respond(origin, result.status, result.payload);
     } catch {
       return respond(origin, 503, { error: "unavailable" });

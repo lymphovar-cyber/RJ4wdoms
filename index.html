@@ -9,7 +9,7 @@
   <meta property="og:type" content="website">
   <title>WDOMS 倡议 · 温州医科大学仁济学院</title>
   <link rel="icon" href="assets/seal.jpg" type="image/jpeg">
-  <link rel="stylesheet" href="css/styles.css?v=signatures-v2">
+  <link rel="stylesheet" href="css/styles.css?v=share-v3">
 </head>
 <body>
   <nav class="top-nav" id="topNav" aria-label="主导航">
@@ -158,6 +158,10 @@
               <label class="signature-name signature-message-label" for="signMessage">想说的话 <span>选填，最多 500 字</span></label>
               <textarea id="signMessage" class="signature-input signature-message" rows="4" maxlength="500"></textarea>
               <p class="pending-note" id="formPending">站点目前未开放集中收集。可以生成个人签名，自行保留或分享。</p>
+              <label class="public-list-consent" id="publicListConsent" hidden>
+                <input type="checkbox" id="signPublic">
+                <span>我同意在公开联署名单中展示我的署名和身份（选填）</span>
+              </label>
               <div class="action-links">
                 <button class="btn btn-primary" id="submitSignature" type="submit">生成并复制签名</button>
                 <a class="btn btn-outline" id="signLink" target="_blank" rel="noopener" hidden>前往联署表单</a>
@@ -177,6 +181,16 @@
             </details>
           </div>
         </div>
+
+        <details class="step-card optional-letter" id="publicSignatures" hidden>
+          <summary><span>查看当前联署名单</span><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="step-body">
+            <p>名单仅展示主动同意公开的署名和身份。未公开的签名仍计入总数。</p>
+            <p id="publicListStatus" class="pending-note" role="status"></p>
+            <ul id="publicList" class="public-signatures-list"></ul>
+            <button class="btn btn-outline btn-sm" id="publicListMore" type="button" hidden>查看更多</button>
+          </div>
+        </details>
 
         <details class="step-card optional-letter">
           <summary><span>向院长信箱递交建言</span><small>可选</small><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
@@ -218,7 +232,7 @@
             </div>
             <textarea id="manualShare" class="manual-share" rows="4" aria-label="可手动复制的推荐文案" readonly hidden></textarea>
             <div class="poster-preview" id="posterPreview" hidden>
-              <img id="posterImg" alt="微信转发海报预览" hidden>
+              <img id="posterImg" alt="仁济学院 WDOMS 联署倡议海报，附站点二维码" hidden>
               <canvas id="posterCanvas" width="750" height="1334" hidden></canvas>
               <p class="poster-hint" id="posterHint">长按图片保存</p>
               <a id="posterDownload" class="btn btn-outline btn-sm" download="wdoms-renjin-poster.png" hidden>
@@ -276,6 +290,6 @@
     <span id="toastMsg"></span>
   </div>
 
-  <script src="js/app.js?v=signatures-v2"></script>
+  <script src="js/app.js?v=share-v3"></script>
 </body>
 </html>

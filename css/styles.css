@@ -690,6 +690,27 @@ code {
 .signature-name { display: block; margin-bottom: var(--space-1); }
 .signature-name span { color: var(--color-muted); font-size: 0.8125rem; font-weight: 400; }
 .signature-message-label { margin-top: var(--space-2); }
+.public-list-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  font-size: 0.9375rem;
+  cursor: pointer;
+}
+.public-list-consent input { flex: none; width: 18px; height: 18px; margin-top: 4px; accent-color: var(--color-navy); }
+.public-signatures-list { list-style: none; margin-top: var(--space-1); }
+.public-signatures-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+}
+.public-signatures-list span { color: var(--color-muted); font-size: 0.8125rem; text-align: end; }
+#publicListMore { margin-top: var(--space-2); }
 .signature-management { margin-top: var(--space-2); }
 .signature-management summary { cursor: pointer; color: var(--color-navy); font-weight: 700; }
 .signature-management label { display: block; margin: var(--space-1) 0; }
