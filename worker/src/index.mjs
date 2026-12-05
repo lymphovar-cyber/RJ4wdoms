@@ -1,5 +1,8 @@
 const PATH = "/api/signatures";
-const IDENTITIES = new Set(["wmu_medical", "wmu_nonmedical", "domestic", "overseas", "other_student", "public"]);
+const IDENTITIES = new Set([
+  "wmu_medical", "wmu_nonmedical", "domestic", "overseas", "other_student", "public",
+  "university_hospital_staff", "healthcare_industry", "custom"
+]);
 const TOKEN_FORMAT = /^[a-f0-9]{64}$/;
 const DAY = 24 * 60 * 60 * 1000;
 const RETENTION = 180 * DAY;
@@ -62,6 +65,7 @@ async function listPublic(database, now, offset) {
   const { results } = await database.prepare(
     `SELECT CASE WHEN public_listing = 1 THEN COALESCE(display_name, '匿名') ELSE '匿名' END AS name,
       CASE WHEN public_listing = 1 AND display_name IS NOT NULL THEN identity ELSE NULL END AS identity,
+      CASE WHEN public_listing = 1 AND display_name IS NOT NULL THEN custom_identity ELSE NULL END AS customIdentity,
       CASE WHEN public_message = 1 THEN message ELSE NULL END AS message
     FROM signatures
     WHERE identity IS NOT NULL AND expires_at > ? AND (public_listing = 1 OR (public_message = 1 AND message IS NOT NULL))
@@ -70,21 +74,22 @@ async function listPublic(database, now, offset) {
   return { signatures: results.slice(0, PUBLIC_PAGE_SIZE), more: results.length > PUBLIC_PAGE_SIZE };
 }
 
-async function sign(database, hash, { identity, name, message, publicListing, publicMessage }, now) {
+async function sign(database, hash, { identity, customIdentity, name, message, publicListing, publicMessage }, now) {
   const [write, record, count] = await database.batch([
     database.prepare(`
-      INSERT INTO signatures (token_hash, identity, display_name, message, public_listing, public_message, created_at, expires_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO signatures (token_hash, identity, custom_identity, display_name, message, public_listing, public_message, created_at, expires_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(token_hash) DO UPDATE SET identity = excluded.identity, display_name = excluded.display_name,
+        custom_identity = excluded.custom_identity,
         message = excluded.message, public_listing = excluded.public_listing, public_message = excluded.public_message,
         created_at = excluded.created_at, expires_at = excluded.expires_at
       WHERE signatures.expires_at <= excluded.created_at
-    `).bind(hash, identity, name, message, publicListing, publicMessage, now, now + RETENTION),
+    `).bind(hash, identity, customIdentity, name, message, publicListing, publicMessage, now, now + RETENTION),
     database.prepare(`
       SELECT expires_at, identity IS NULL AS withdrawn,
-        (identity IS ? AND display_name IS ? AND message IS ? AND public_listing IS ? AND public_message IS ?) AS matches_input
+        (identity IS ? AND custom_identity IS ? AND display_name IS ? AND message IS ? AND public_listing IS ? AND public_message IS ?) AS matches_input
       FROM signatures WHERE token_hash = ?
-    `).bind(identity, name, message, publicListing, publicMessage, hash),
+    `).bind(identity, customIdentity, name, message, publicListing, publicMessage, hash),
     countStatement(database, now)
   ]);
   const row = record.results[0];
@@ -100,7 +105,7 @@ async function withdraw(database, hash, now) {
       INSERT INTO signatures (token_hash, identity, display_name, created_at, expires_at)
       VALUES (?, NULL, NULL, ?, ?)
       ON CONFLICT(token_hash) DO UPDATE SET identity = NULL, display_name = NULL, message = NULL,
-        public_listing = 0, public_message = 0, expires_at = excluded.expires_at
+        custom_identity = NULL, public_listing = 0, public_message = 0, expires_at = excluded.expires_at
       WHERE signatures.identity IS NOT NULL OR signatures.expires_at <= excluded.created_at
     `).bind(hash, now, now + DAY),
     countStatement(database, now)
@@ -161,7 +166,11 @@ export default {
       const anonymous = body.anonymous === true;
       const name = anonymous ? "" : typeof body.name === "string" ? body.name.trim() : "";
       const message = typeof body.message === "string" ? body.message.replace(/\r\n?/g, "\n").trim() : "";
+      const customIdentity = typeof body.customIdentity === "string" ? body.customIdentity.trim() : "";
       if (!IDENTITIES.has(body.identity) || (!anonymous && !name) || name.length > 40 || /[\x00-\x1f\x7f-\x9f]/.test(name) ||
+          (body.identity === "custom"
+            ? !customIdentity || [...customIdentity].length > 8 || /[\x00-\x1f\x7f-\x9f]/.test(customIdentity)
+            : body.customIdentity !== undefined) ||
           (body.anonymous !== undefined && typeof body.anonymous !== "boolean") ||
           (body.message !== undefined && typeof body.message !== "string") ||
           (body.publicListing !== undefined && typeof body.publicListing !== "boolean") ||
@@ -171,6 +180,7 @@ export default {
       }
       const result = await sign(env.DB, hash, {
         identity: body.identity,
+        customIdentity: customIdentity || null,
         name: name || null,
         message: message || null,
         publicListing: !anonymous && body.publicListing === true ? 1 : 0,

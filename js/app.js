@@ -337,11 +337,10 @@ async function generatePoster() {
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Canvas unavailable");
     const font = getComputedStyle(document.documentElement).getPropertyValue("--font-site").trim();
-    await waitForArtworkFont("学生发起的联署倡议支持仁济学院申请加入 WDOMS让境外机构通过世界医学院校名录查到仁济的医学教育信息。微信扫码阅读·参与非官方发布");
+    await waitForArtworkFont("学生发起的联署倡议支持仁济学院申请加入 WDOMS让境外机构通过世界医学院校名录查到仁济的医学教育信息。扫码阅读·参与");
     const paper = "#fbf6ef";
     const wine = "#80293d";
     const ink = "#241d22";
-    const muted = "#66545b";
     const drawText = (content, y, font, color) => {
       context.font = "900 " + font;
       context.fillStyle = color;
@@ -377,8 +376,7 @@ async function generatePoster() {
     context.imageSmoothingEnabled = false;
     context.drawImage(qr, 215, 752, 320, 320);
     context.imageSmoothingEnabled = true;
-    drawText("微信扫码阅读倡议 · 参与联署", 1173, "32px " + font, wine);
-    drawText("学生公共倡议 · 非学院官方发布", 1238, "24px " + font, muted);
+    drawText("扫码阅读倡议 · 参与联署", 1185, "32px " + font, wine);
 
     let png = "";
     try { png = canvas.toDataURL("image/png"); } catch {}
@@ -605,7 +603,10 @@ function bindPublicSignatures(fields) {
         const identity = document.createElement("span");
         name.dir = "auto";
         name.textContent = signature.name;
-        identity.textContent = labels.get(signature.identity) || "";
+        identity.dir = "auto";
+        identity.textContent = signature.identity === "custom"
+          ? signature.customIdentity || ""
+          : labels.get(signature.identity) || "";
         row.append(name, identity);
         if (typeof signature.message === "string" && signature.message) {
           const message = document.createElement("p");
@@ -664,6 +665,9 @@ function bindSignatureForm() {
   const signatureForm = byId("signatureForm");
   const output = byId("signatureOutput");
   const fields = signatureForm.querySelector("fieldset");
+  const customIdentityField = byId("customIdentityField");
+  const customIdentityInput = byId("customIdentity");
+  const customIdentityOption = fields.querySelector('input[value="custom"]');
   const nameInput = byId("signName");
   const anonymousInput = byId("signAnonymous");
   const messageInput = byId("signMessage");
@@ -700,11 +704,23 @@ function bindSignatureForm() {
     }
   }
 
+  function validateCustomIdentity() {
+    const value = customIdentityInput.value.trim();
+    const valid = !customIdentityOption.checked ||
+      (value && [...value].length <= 8 && !/[\x00-\x1f\x7f-\x9f]/.test(value));
+    customIdentityInput.setCustomValidity(valid ? "" : "请填写有效的自定义身份，最多 8 个字。");
+    return Boolean(valid);
+  }
+
   function renderControls() {
     const signed = Boolean(receipt?.expiresAt && receipt.expiresAt > Date.now());
     const anonymous = anonymousInput.checked;
     const locked = busy || signed;
     fields.disabled = messageInput.disabled = anonymousInput.disabled = submit.disabled = locked;
+    const customSelected = customIdentityOption.checked;
+    customIdentityField.hidden = customIdentityInput.disabled = !customSelected;
+    customIdentityInput.required = customSelected;
+    validateCustomIdentity();
     nameInput.required = !anonymous;
     nameInput.disabled = publicListingInput.disabled = locked || anonymous;
     byId("signatureNameRequired").hidden = anonymous;
@@ -742,12 +758,21 @@ function bindSignatureForm() {
     output.value = "";
     status.textContent = "";
   });
+  fields.addEventListener("change", event => {
+    if (event.target.name === "identity") renderControls();
+  });
+  customIdentityInput.addEventListener("input", validateCustomIdentity);
   anonymousInput.addEventListener("change", renderControls);
   signatureForm.addEventListener("submit", async event => {
     event.preventDefault();
     const selectedIdentity = fields.querySelector('input[name="identity"]:checked');
     if (busy || !selectedIdentity) return;
     const identity = selectedIdentity.value;
+    if (!validateCustomIdentity()) {
+      customIdentityInput.reportValidity();
+      return;
+    }
+    const customIdentity = identity === "custom" ? customIdentityInput.value.trim() : "";
     const anonymous = anonymousInput.checked;
     const name = anonymous ? "" : nameInput.value.trim();
     const message = messageInput.value.trim();
@@ -762,7 +787,8 @@ function bindSignatureForm() {
       return;
     }
     if (!endpoint) {
-      const signature = `我支持温州医科大学仁济学院评估申请世界医学院校名录（WDOMS），并向同学公开可分享的进展。\n身份：${selectedIdentity.closest("label").textContent.trim()}\n署名：${anonymous ? "匿名" : name}` + (message ? `\n想说的话：${message}` : "");
+      const identityLabel = customIdentity || selectedIdentity.closest("label").textContent.trim();
+      const signature = `我支持温州医科大学仁济学院评估申请世界医学院校名录（WDOMS），并向同学公开可分享的进展。\n身份：${identityLabel}\n署名：${anonymous ? "匿名" : name}` + (message ? `\n想说的话：${message}` : "");
       output.value = signature;
       output.hidden = false;
       if (await copyText(signature)) showToast("个人签名已复制");
@@ -788,7 +814,7 @@ function bindSignatureForm() {
     status.textContent = "正在提交签名…";
     try {
       const response = await requestSignatures(endpoint, "POST", {
-        identity, name, anonymous, message, publicMessage: Boolean(message),
+        identity, ...(customIdentity ? { customIdentity } : {}), name, anonymous, message, publicMessage: Boolean(message),
         publicListing: !anonymous && publicListingInput.checked, token: receipt.token
       });
       const expiry = response.data?.expiresAt;

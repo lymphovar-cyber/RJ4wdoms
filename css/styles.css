@@ -754,6 +754,7 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
 .identity-options label:hover { background: var(--color-cool-bg); }
 .identity-options label:has(input:checked) { border-color: var(--color-navy); background: var(--color-cool-bg); }
 .identity-options input { flex: none; accent-color: var(--color-navy); width: 18px; height: 18px; }
+.custom-identity { margin-top: var(--space-2); }
 .signature-name { display: block; margin-bottom: var(--space-1); }
 .signature-name span { color: var(--color-muted); font-size: 0.8125rem; font-weight: 900; }
 .signature-name-row { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1); }

@@ -11,7 +11,7 @@
   <link rel="icon" href="assets/seal.jpg" type="image/jpeg">
   <link rel="stylesheet" href="assets/fonts/noto-sans-sc.css?v=public-list-type">
   <link rel="stylesheet" href="assets/fonts/noto-serif-sc.css?v=open-letter">
-  <link rel="stylesheet" href="css/styles.css?v=public-list-type">
+  <link rel="stylesheet" href="css/styles.css?v=signature-identities">
 </head>
 <body>
   <nav class="top-nav" id="topNav" aria-label="主导航">
@@ -153,7 +153,14 @@
                   <label><input type="radio" name="identity" value="domestic"><span>国内研究生在读/工作</span></label>
                   <label><input type="radio" name="identity" value="overseas"><span>海外研究生在读/工作</span></label>
                   <label><input type="radio" name="identity" value="other_student"><span>外校学生</span></label>
+                  <label><input type="radio" name="identity" value="university_hospital_staff"><span>大学医院教职人员</span></label>
+                  <label><input type="radio" name="identity" value="healthcare_industry"><span>医疗业界人员</span></label>
                   <label><input type="radio" name="identity" value="public"><span>社会人士</span></label>
+                  <label><input type="radio" name="identity" value="custom"><span>自定义身份</span></label>
+                </div>
+                <div class="custom-identity" id="customIdentityField" hidden>
+                  <label class="signature-name" for="customIdentity">自定义身份（最多 8 个字）</label>
+                  <input type="text" id="customIdentity" class="signature-input" autocomplete="off" disabled>
                 </div>
               </fieldset>
               <div class="signature-name-row">
@@ -321,6 +328,6 @@
     <span id="toastMsg"></span>
   </div>
 
-  <script src="js/app.js?v=public-list-domain"></script>
+  <script src="js/app.js?v=signature-identities"></script>
 </body>
 </html>
