@@ -4,21 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="推动温州医科大学仁济学院评估申请世界医学院校名录（WDOMS），为学生拓展国际发展机会。">
-  <meta property="og:title" content="一张名录，通向更广阔的医学世界">
+  <meta property="og:title" content="让世界查得到仁济医学">
   <meta property="og:description" content="查看同类院校先例，参与温州医科大学仁济学院的学生倡议，共同推动学院评估申请 WDOMS。">
   <meta property="og:type" content="website">
   <title>WDOMS 倡议 · 温州医科大学仁济学院</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="assets/seal.jpg" type="image/jpeg">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <nav class="top-nav" id="topNav" aria-label="主导航">
     <div class="nav-inner">
-      <div class="nav-brand">WDOMS 倡议 · 仁济</div>
+      <a href="#hero" class="nav-brand"><img src="assets/seal.jpg" width="32" height="32" alt=""><span>仁济 WDOMS 倡议</span></a>
       <div class="nav-links">
-        <a href="#impact">影响</a>
+        <a href="#impact">学生收益</a>
         <a href="#precedents">先例</a>
-        <a href="#action">行动</a>
+        <a href="#action">签名</a>
         <a href="#faq">FAQ</a>
       </div>
     </div>
@@ -28,6 +28,16 @@
     <!-- 1. Hero -->
     <section class="hero" id="hero">
       <div class="container">
+        <div class="hero-identity">
+          <img src="assets/seal.jpg" width="72" height="72" alt="温州医科大学仁济学院校徽">
+          <div><p class="hero-school">温州医科大学仁济学院</p><p class="hero-kicker">世界医学院校名录 · 学生倡议</p></div>
+        </div>
+        <h1>让世界查得到<br><em>仁济医学</em></h1>
+        <p class="hero-subtitle">我们呼吁学院申请加入世界医学院校名录（WDOMS），让仁济同学规划境外执医、申请硕博和临床交流时，有自己的院校条目可查。</p>
+        <div class="cta-row">
+          <a href="#action" class="btn btn-primary">参与签名 <svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+          <a href="#impact" class="btn btn-outline">收录对我有什么用</a>
+        </div>
         <div class="status-bar" id="statusBar">
           <span class="status-chip listed" id="mainCampusStatus">
             <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>
@@ -35,57 +45,41 @@
           </span>
           <span class="status-chip not-listed" id="renjinStatus">
             <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>
-            <span>仁济学院本土临床 <strong class="status-word">未收录 (NOT LISTED)</strong></span>
+            <span>仁济学院本土临床 <strong class="status-word">未查到独立条目</strong></span>
           </span>
         </div>
-        <p class="hero-evidence" id="heroEvidence">倡议资料快照 · 名录状态待复核</p>
-        <h1>一张名录，<br>通向更广阔的医学世界</h1>
-        <p class="hero-subtitle">理性推动温州医科大学仁济学院申请加入世界医学院校名录（WDOMS），为学生拓展国际执医与深造机会。</p>
-        <div class="progress-card">
-          <div class="progress-info">
-            <div><span id="sigLabel">示例计数 · 非实绩</span><div class="progress-count"><strong id="sigCount">328</strong> <span>/ <span id="sigTarget">500</span> 人</span></div></div>
-            <span class="progress-percent" id="sigPct">66%</span>
-          </div>
-          <div class="progress-track" id="sigTrack" role="progressbar" aria-label="联署目标进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-            <div class="progress-bar" id="sigProgress" style="width:0%"></div>
-          </div>
-          <p class="progress-date">数据更新于 <span id="dataDate">2026-12-05</span><span id="offlineNote" hidden> · 内置快照</span></p>
-        </div>
-        <div class="cta-row">
-          <a href="#action" class="btn btn-primary">立即参与行动</a>
-          <a href="#precedents" class="btn btn-outline">查看先例与依据</a>
-        </div>
+        <p class="hero-evidence" id="heroEvidence" hidden></p>
       </div>
     </section>
 
-    <!-- 2. 现实影响区 -->
-    <section class="section" id="impact">
+    <section class="section impact-section" id="impact">
       <div class="container">
-        <h2>为什么每个仁济医学生都该关心</h2>
-        <p class="section-desc">院校条目有助于境外机构核对医学教育背景。各地执业监管机构和接收院校仍按自身规则审核。</p>
-        <div class="impact-grid">
-          <div class="impact-card card-bad">
-            <div class="card-header-bad">未收录</div>
-            <ul class="impact-list">
-              <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>依赖名录的境外执医路径可能受阻</li>
-              <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>临床见习与联合培养可能需要补充院校证明</li>
-              <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>深造或 ECFMG 审核缺少可直接检索的独立条目</li>
-              <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>海外伙伴较难查询学院的培养信息</li>
-            </ul>
-          </div>
-          <div class="impact-card card-good">
-            <div class="card-header-good">WDOMS 独立收录</div>
-            <ul class="impact-list">
-              <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>为核对 USMLE、PLAB、AMC 相关院校条件提供入口</li>
-              <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>方便见习与联合培养项目查验学校信息</li>
-              <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>便于深造背景核验，并可查询 ECFMG 赞助方备注</li>
-              <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>为毕业生发展、学院招生与国际声誉积累可查资料</li>
-            </ul>
-          </div>
+        <h2>收录之后，我们能做什么？</h2>
+        <div class="benefit-grid">
+          <article class="benefit">
+            <svg class="benefit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/><rect x="3" y="3" width="18" height="18" rx="4"/></svg>
+            <h3>提前规划境外执医</h3>
+            <p>WDOMS 条目是美国 ECFMG 和澳大利亚 AMC 审核的一项院校条件，赞助方备注、学位和毕业年份也会影响资格。英国 PLAB 由 GMC 审核医学学历。</p>
+          </article>
+          <article class="benefit">
+            <svg class="benefit-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5-10-5Zm4 2v6c4 3 8 3 12 0v-6m4-2v7"/></svg>
+            <h3>给硕博申请一条核验线索</h3>
+            <p>海外院系需要了解你的医学教育背景时，你可以随申请材料附上仁济的正式条目，方便对方按校名和培养项目核对。</p>
+          </article>
+          <article class="benefit">
+            <svg class="benefit-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg>
+            <h3>让境外临床交流更容易对接</h3>
+            <p>申请见习或联合培养时，接收方能通过公开条目了解院校与项目。学院也多了一份可供合作伙伴和报考者查询的资料。</p>
+          </article>
+        </div>
+        <p class="benefit-note">收录提供公开核验入口。考试资格、执照、录取和见习机会均由各主管机构或项目方决定。</p>
+        <div class="benefit-sources" aria-label="境外执医规则来源">
+          <a href="https://support.ecfmg.org/certification/" target="_blank" rel="noopener">ECFMG</a>
+          <a href="https://www.gmc-uk.org/registration-and-licensing/join-our-registers/before-you-apply-guide-for-doctors/acceptable-overseas-qualifications-for-doctors" target="_blank" rel="noopener">英国 GMC</a>
+          <a href="https://www.amc.org.au/check-eligible-medical-school-medical-degrees-and-graduation-years" target="_blank" rel="noopener">澳大利亚 AMC</a>
         </div>
       </div>
     </section>
-
     <!-- 3. 可行性与格局论证区 -->
     <section class="section alt-bg" id="precedents">
       <div class="container">
@@ -99,7 +93,7 @@
         </div>
 
         <blockquote class="precedent-quote">
-          中波联合医学项目为学院积累了国际合作经验。倡议资料提到该项目可能见于波兰合作校的名录条目，关联记录及适用项目仍待复核。
+          波兰卢布林医科大学的 <a href="https://search.wdoms.org/home/SchoolDetail/F0001600" target="_blank" rel="noopener">WDOMS 条目</a>记录了与仁济学院的联合医学项目。目前倡议针对仁济学院本土临床医学项目的独立条目。
         </blockquote>
 
         <h3 class="sub-heading">独立收录先例</h3>
@@ -132,28 +126,51 @@
     <!-- 4. 阶梯行动区 -->
     <section class="section" id="action">
       <div class="container">
-        <h2>三步参与行动</h2>
-
-        <div class="step-card">
-          <div class="step-num">01</div>
-          <div class="step-body">
-            <h3>联署计数</h3>
-            <p>表单开放后可匿名或实名参与。请先阅读表单隐私说明，公开页面仅发布汇总人数。</p>
-            <a class="btn btn-primary" id="signLink" target="_blank" rel="noopener" hidden>前往联署表单</a>
-            <p class="pending-note" id="formPending">联署表单筹备中。你可以先编辑并复制建言信。</p>
+        <h2>为仁济的国际发展签名</h2>
+        <div class="progress-card" id="signatureProgress" hidden>
+          <div class="progress-info">
+            <div><span>已汇总签名</span><div class="progress-count"><strong id="sigCount"></strong> <span>/ <span id="sigTarget"></span> 人</span></div></div>
+            <span class="progress-percent" id="sigPct"></span>
           </div>
+          <div class="progress-track" id="sigTrack" role="progressbar" aria-label="联署目标进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="progress-bar" id="sigProgress"></div>
+          </div>
+          <p class="progress-date" id="dataUpdated" hidden>数据更新于 <span id="dataDate"></span></p>
         </div>
 
         <div class="step-card">
-          <div class="step-num">02</div>
           <div class="step-body">
-            <h3>一键复制《校方建言信》</h3>
-            <p>将模板中【年级/专业】替换为你的信息，或直接复制全文发送至院长信箱或教务建言入口。</p>
+            <p>我支持学院评估申请 WDOMS，并向同学公开可分享的进展。</p>
+            <form id="signatureForm" aria-describedby="formPending">
+              <fieldset class="identity-picker">
+                <legend>我的身份</legend>
+                <div class="identity-options">
+                  <label><input type="radio" name="identity" value="在校学生" required><span>在校学生</span></label>
+                  <label><input type="radio" name="identity" value="正在海外读硕博"><span>正在海外读硕博</span></label>
+                  <label><input type="radio" name="identity" value="已在国内读硕博或工作"><span>已在国内读硕博或工作</span></label>
+                </div>
+              </fieldset>
+              <label class="signature-name" for="signName">署名 <span>选填</span></label>
+              <input type="text" id="signName" class="signature-input" maxlength="40" autocomplete="off">
+              <div class="action-links">
+                <button class="btn btn-primary" type="submit">生成并复制签名</button>
+                <a class="btn btn-outline" id="signLink" target="_blank" rel="noopener" hidden>前往联署表单</a>
+              </div>
+              <p class="pending-note" id="formPending">站点目前未开放集中收集。可以生成个人签名，自行保留或分享。</p>
+              <textarea id="signatureOutput" class="manual-share" rows="4" aria-label="个人签名" readonly hidden></textarea>
+            </form>
+          </div>
+        </div>
+
+        <details class="step-card optional-letter">
+          <summary><span>向院长信箱递交建言</span><small>可选</small><svg class="button-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <div class="step-body">
+            <p>可修改建言信并复制。由你决定是否署名、通过学院公开渠道递交。</p>
             <div class="letter-wrapper">
               <textarea id="letterTextarea" rows="12" spellcheck="false" aria-label="建言信内容"></textarea>
             </div>
             <div class="action-links">
-              <button class="btn btn-primary" id="copyLetterBtn">
+              <button class="btn btn-outline" id="copyLetterBtn" type="button">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
                 一键复制建言信全文
               </button>
@@ -163,18 +180,16 @@
               </a>
               <a class="btn btn-outline" id="academicMailBtn" target="_blank" rel="noopener" hidden>
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-                教务处建言
+                温医大教务处联系方式
               </a>
             </div>
-            <p class="pending-note" id="mailPending">校方入口待核验，递交时请使用学院公开渠道。</p>
+            <p class="pending-note" id="mailPending">递交前请在<a href="https://rjxy.wmu.edu.cn/" target="_blank" rel="noopener">学院官网</a>核对公开联系方式。</p>
           </div>
-        </div>
+        </details>
 
         <div class="step-card">
-          <div class="step-num">03</div>
           <div class="step-body">
-            <h3>扩散给同学</h3>
-            <p>分享给同专业同学，积少成多，让学院听到更多人的声音。</p>
+            <h3>把倡议分享给同学</h3>
             <div class="action-links">
               <button class="btn btn-outline" id="copyShareTextBtn">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
@@ -201,10 +216,9 @@
     </section>
 
     <!-- 5. 心声墙 -->
-    <section class="section alt-bg" id="voices">
+    <section class="section alt-bg" id="voices" hidden>
       <div class="container">
         <h2>同学心声</h2>
-        <p class="section-desc" id="voicesNote">以下为倡议资料中的示例寄语。</p>
         <div class="voices-grid" id="voicesGrid">
           <!-- Filled by JS -->
         </div>
@@ -236,8 +250,8 @@
   <!-- 吸底行动条 -->
   <div class="sticky-bar" id="stickyBar" aria-hidden="true">
     <div class="sticky-inner">
-      <span id="stickySummary">示例进度 328 / 500</span>
-      <a href="#action" class="btn btn-primary btn-sm" tabindex="-1">参与行动</a>
+      <span id="stickySummary">仁济 WDOMS 倡议</span>
+      <a href="#action" class="btn btn-primary btn-sm" tabindex="-1">参与签名</a>
     </div>
   </div>
 
