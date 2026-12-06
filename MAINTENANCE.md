@@ -26,17 +26,17 @@ npx wrangler@4 d1 migrations apply rj4wdoms-signatures --remote
 npx wrangler@4 deploy
 ```
 
-确认部署输出的 HTTPS 地址可访问，在其后加 `/api/signatures`，将完整接口地址填入站点的 `data.json` → `contactInfo.signatureApiUrl`。推送前确认接口返回有效签名总数。GitHub Pages 更新后，用国内网络的微信、QQ 分别测试带署名提交、总数刷新和撤回。启用在线签名后，页面使用 D1 的当前有效记录数。若停用在线签名，将 `signatureApiUrl` 设回 `null`。
+确认部署输出的 HTTPS 地址可访问，在其后加 `/api/signatures`，将完整接口地址填入站点的 `data.json` → `contactInfo.signatureApiUrl`。推送前确认接口返回有效签名总数。GitHub Pages 更新后，用国内网络的微信、QQ 分别测试带署名提交与总数刷新。启用在线签名后，页面使用 D1 的当前有效记录数。若停用在线签名，将 `signatureApiUrl` 设回 `null`。
 
 在本地先执行 `npx wrangler@4 d1 migrations apply rj4wdoms-signatures --local`，再运行 `npx wrangler@4 dev --var SITE_ORIGIN:http://127.0.0.1:8080`。将本地静态站通过 `http://127.0.0.1:8080` 打开，测试时把 `signatureApiUrl` 指向 `http://127.0.0.1:8787/api/signatures`。发布前恢复线上 HTTPS 地址或 `null`。
 
-签名表保存身份类别、署名（匿名时为空）、选填留言、时间和撤回码哈希。新版表单在提交前告知留言将公开，并在提交时明确标记公开。历史留言和旧版表单的留言保持私密。仅在参与者同意公开署名时展示署名和身份，其他公开留言以匿名显示。名单不返回签署时间或撤回码。仅授予负责联署的维护人员 D1 访问权限，避免导出或传播签名。有效记录在 180 天后停止计数，Worker 的每日定时任务清理已到期记录。撤回会立即清除活动记录中的身份、署名和留言，短期留存凭证哈希以防止延迟请求恢复已撤回的签名。Cloudflare 的 [D1 恢复历史](https://developers.cloudflare.com/d1/reference/time-travel/) 仍可能短期包含已删除记录。请在生产环境维持请求内容日志关闭。接口按 IP 作基础限流，签名统计按有效提交计数，未验证参与者身份。同一次请求重试沿用同一份凭证。
+签名表保存身份类别、署名（匿名时为空）、选填留言、时间和凭证哈希。表单在提交前告知留言将公开，并在提交时明确标记公开。历史留言和旧版表单的留言保持私密。仅在参与者同意公开署名时展示署名和身份，其他公开留言以匿名显示。名单不返回签署时间或凭证哈希。仅授予负责联署的维护人员 D1 访问权限，避免导出或传播签名。有效记录在 180 天后停止计数，Worker 的每日定时任务清理已到期记录。请在生产环境维持请求内容日志关闭。接口按 IP 作基础限流，签名统计按有效提交计数，未验证参与者身份。同一次请求重试沿用同一份凭证。
 
 ## 自定义域名统一入口
 
 主接口与公开名单优先使用自定义域名 `contactInfo.signatureApiUrl`（当前配置为 `https://rj4wdoms-api.acretiondisk.top/api/signatures`），以提升国内网络与微信内置浏览器下的连接稳定性；当主接口发生网络超时或不可达时，前端会自动回退至 `contactInfo.backupSignatureApiUrl`（原 `*.workers.dev` 地址）。
 
-代理入口源码与 Service Binding 配置位于 `worker/public-list/`，通过 `npx wrangler@4 pages deploy public --branch main` 发布。Cloudflare Pages 项目绑定 `rj4wdoms-api.acretiondisk.top`，阿里云 DNS 的同名 CNAME 指向 `rj4wdoms-public-list.pages.dev`。代理入口转发 `/api/signatures` 的 `GET / POST / DELETE / OPTIONS` 全部方法，主 Worker 则对读请求启用 15 秒边缘缓存与独立读限流（180 次/分钟），并在写入或撤回时自动清理读缓存。
+代理入口源码与 Service Binding 配置位于 `worker/public-list/`，通过 `npx wrangler@4 pages deploy public --branch main` 发布。Cloudflare Pages 项目绑定 `rj4wdoms-api.acretiondisk.top`，阿里云 DNS 的同名 CNAME 指向 `rj4wdoms-public-list.pages.dev`。代理入口转发 `/api/signatures` 的 `GET / POST / OPTIONS` 全部方法，主 Worker 则对读请求启用 15 秒边缘缓存与独立读限流（180 次/分钟），并在写入时自动清理读缓存。
 
 ## 本地预览
 
