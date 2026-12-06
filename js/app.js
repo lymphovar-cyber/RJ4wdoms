@@ -607,21 +607,17 @@ function bindReceiptPreview(getSignature) {
 }
 
 function bindPublicSignatures(fields) {
-  const PREVIEW_COUNT = 4;
+  const MAX_AUTO_PAGES = 50;
   const panel = byId("publicSignatures");
   const list = byId("publicList");
   const status = byId("publicListStatus");
-  const toggle = byId("publicListToggle");
   const more = byId("publicListMore");
   const labels = new Map(Array.from(fields.querySelectorAll('input[name="identity"]'), input =>
     [input.value, input.closest("label").textContent.trim()]
   ));
   labels.set("student", "本校在读学生");
   let revision = 0;
-  let items = [];
-  let hasMore = false;
-  let expanded = false;
-  let failed = false;
+  let offset = 0;
 
   function renderRow(signature) {
     const row = document.createElement("li");
@@ -644,60 +640,41 @@ function bindPublicSignatures(fields) {
     return row;
   }
 
-  function renderItems() {
-    const visible = expanded ? items : items.slice(0, PREVIEW_COUNT);
-    list.replaceChildren(...visible.map(renderRow));
-    const canExpand = items.length > PREVIEW_COUNT || hasMore;
-    toggle.hidden = !canExpand;
-    toggle.setAttribute("aria-expanded", String(expanded));
-    toggle.textContent = expanded ? "收起名单" : "查看全部";
-    if (!failed) {
-      status.textContent = items.length ? "" : "还没有公开署名或留言。";
-      more.hidden = !expanded || !hasMore;
-      more.textContent = "加载更多";
-    }
-  }
-
   async function load(reset) {
     if (panel.hidden) return;
     const current = ++revision;
     if (reset) {
-      items = [];
-      hasMore = false;
-      failed = false;
+      offset = 0;
       list.textContent = "";
       more.hidden = true;
-      toggle.hidden = true;
     }
     more.disabled = true;
-    toggle.disabled = true;
     status.textContent = "正在读取联署名单…";
     try {
-      const result = await requestPublicSignatures(items.length);
-      if (current !== revision) return;
-      items.push(...result.signatures);
-      hasMore = result.more;
-      failed = false;
-      renderItems();
+      let hasMore = true;
+      let pages = 0;
+      while (hasMore && pages < MAX_AUTO_PAGES) {
+        const result = await requestPublicSignatures(offset);
+        if (current !== revision) return;
+        for (const signature of result.signatures) list.append(renderRow(signature));
+        offset += result.signatures.length;
+        hasMore = result.more && result.signatures.length > 0;
+        pages++;
+      }
+      status.textContent = offset ? "" : "还没有公开署名或留言。";
+      more.hidden = !hasMore;
+      more.textContent = "加载更多";
     } catch {
       if (current !== revision) return;
-      failed = true;
-      status.textContent = "暂时无法读取联署名单。";
+      status.textContent = offset ? "部分联署名单未能加载。" : "暂时无法读取联署名单。";
       more.hidden = false;
       more.textContent = "重试";
     } finally {
-      if (current === revision) {
-        more.disabled = false;
-        toggle.disabled = false;
-      }
+      if (current === revision) more.disabled = false;
     }
   }
 
-  toggle.addEventListener("click", () => {
-    expanded = !expanded;
-    renderItems();
-  });
-  more.addEventListener("click", () => load(items.length === 0));
+  more.addEventListener("click", () => load(false));
   return () => load(true);
 }
 
