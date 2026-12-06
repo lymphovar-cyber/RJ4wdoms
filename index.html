@@ -16,7 +16,7 @@
   <link rel="icon" href="assets/seal.jpg" type="image/jpeg">
   <link rel="stylesheet" href="assets/fonts/noto-sans-sc.css?v=20261206">
   <link rel="stylesheet" href="assets/fonts/noto-serif-sc.css?v=20261206">
-  <link rel="stylesheet" href="css/styles.css?v=20261206-editorial">
+  <link rel="stylesheet" href="css/styles.css?v=20261206-2">
 </head>
 <body>
   <nav class="top-nav" id="topNav" aria-label="主导航">
@@ -150,7 +150,7 @@
         <div class="step-card">
           <div class="step-body">
             <p class="action-statement">我支持学院评估申请加入世界医学院校名录（WDOMS）的可行性，并期待学院适时向师生通报相关进展。</p>
-            <form id="signatureForm" aria-describedby="formPending">
+            <form id="signatureForm">
               <fieldset class="identity-picker">
                 <legend>我的身份</legend>
                 <div class="identity-options">
@@ -178,13 +178,14 @@
                 <span class="char-counter" id="signNameCount" aria-live="polite">0 / 40</span>
               </div>
               <input type="text" id="signName" class="signature-input" maxlength="40" placeholder="可用姓名、昵称或“2022级临床某同学”" autocomplete="off" required>
+              <p class="signature-name-hint">*我们强烈建议非在校的校友进行实名签署，感谢您的支持</p>
               <div class="field-label-row signature-message-label">
                 <label class="signature-name" for="signMessage">想说的话 <span>选填，最多 500 字</span></label>
                 <span class="char-counter" id="signMessageCount" aria-live="polite">0 / 500</span>
               </div>
               <textarea id="signMessage" class="signature-input signature-message" rows="4" maxlength="500" placeholder="欢迎分享你对学院国际化发展的期待与理性建议…" aria-describedby="messageVisibility"></textarea>
               <p class="pending-note" id="messageVisibility" hidden>留言提交后会公开展示。请理性、友善建言，切勿填写学号、电话、邮箱等个人隐私信息。</p>
-              <p class="pending-note" id="formPending">站点目前未开放集中收集。可以生成个人签名，自行保留或分享。</p>
+              <p class="pending-note" id="formPending" hidden>站点目前未开放集中收集。可以生成个人签名，自行保留或分享。</p>
               <label class="public-list-consent" id="publicListConsent" hidden>
                 <input type="checkbox" id="signPublic">
                 <span>我同意在公开联署名单中展示我的署名和身份（选填）</span>
@@ -206,16 +207,6 @@
                 <a class="btn btn-outline btn-sm" id="receiptDownload" download="wdoms-signature-receipt.png" hidden>下载签署凭证 PNG</a>
               </div>
             </div>
-            <details id="signatureManagement" class="signature-management" hidden>
-              <summary>查看撤回码或撤回签名</summary>
-              <label for="withdrawCode">撤回码</label>
-              <input type="text" id="withdrawCode" class="signature-input" maxlength="64" autocomplete="off" spellcheck="false" autocapitalize="off">
-              <p class="pending-note">请私下保管撤回码。清除浏览器数据或换设备后，仍可用它撤回。</p>
-              <div class="action-links">
-                <button type="button" class="btn btn-outline" id="copyWithdrawCode">复制撤回码</button>
-                <button type="button" class="btn btn-outline" id="withdrawSignature">撤回签名</button>
-              </div>
-            </details>
           </div>
         </div>
 
@@ -343,6 +334,6 @@
     <span id="toastMsg"></span>
   </div>
 
-  <script src="js/app.js?v=20261206b"></script>
+  <script src="js/app.js?v=20261206-2"></script>
 </body>
 </html>

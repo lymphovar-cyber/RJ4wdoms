@@ -173,13 +173,13 @@ export default {
     if (!origin && (requestOrigin || method !== "GET")) return respond(null, 403, { error: "origin_not_allowed" });
     if (method === "OPTIONS") {
       return respond(origin, 204, null, {
-        "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
         "Access-Control-Allow-Headers": "Content-Type",
         "Access-Control-Max-Age": "600"
       });
     }
-    if (!["GET", "POST", "DELETE"].includes(method)) {
-      return respond(origin, 405, { error: "method_not_allowed" }, { Allow: "GET, POST, DELETE, OPTIONS" });
+    if (!["GET", "POST"].includes(method)) {
+      return respond(origin, 405, { error: "method_not_allowed" }, { Allow: "GET, POST, OPTIONS" });
     }
 
     try {
@@ -219,11 +219,6 @@ export default {
         return respond(origin, 400, { error: "invalid_input" });
       }
       const hash = await hashToken(body.token);
-      if (method === "DELETE") {
-        const result = await withdraw(env.DB, hash, now);
-        ctx?.waitUntil(invalidateReadCache());
-        return respond(origin, 200, result);
-      }
 
       if (url.searchParams.get("view") === "receipt") {
         const receipt = await readReceipt(env.DB, hash, now);

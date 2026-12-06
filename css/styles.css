@@ -948,6 +948,14 @@ a.status-chip:focus-visible {
   line-height: 1.7;
 }
 
+.signature-name-hint {
+  margin: 6px 0 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.55;
+}
+
 .signature-message-label { margin-top: var(--space-3); }
 
 .public-list-consent {
@@ -977,8 +985,7 @@ a.status-chip:focus-visible {
 
 .pending-note a { text-decoration: underline; }
 
-.signature-receipt,
-.signature-management {
+.signature-receipt {
   margin-top: var(--space-3);
   padding-top: var(--space-2);
   border-top: 1px solid var(--rule);
@@ -988,25 +995,6 @@ a.status-chip:focus-visible {
 .signature-receipt .poster-preview canvas {
   width: 100%;
   max-width: 592px;
-}
-
-.signature-management summary {
-  cursor: pointer;
-  color: var(--ink);
-  font-size: 0.9375rem;
-  font-weight: 700;
-}
-
-.signature-management label {
-  display: block;
-  margin: 10px 0 6px;
-  font-size: 0.875rem;
-  font-weight: 700;
-}
-
-.signature-management input {
-  font-family: var(--font-mono);
-  font-size: 0.8125rem;
 }
 
 /* Signatory Ledger (Public Signatures List) */

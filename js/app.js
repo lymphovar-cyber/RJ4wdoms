@@ -34,7 +34,7 @@ const FALLBACK_DATA = {
     { question: "签名后需要向学院发建言信吗？", answer: "寄信由你自行决定。个人签名可在本页生成和复制。若选择向学院实名建言，收件方会看到你主动填写的身份信息。" },
     { question: "独立学院能申请 WDOMS 吗？和专业认证有什么区别？", answer: "已有独立学院可作为核对先例。WDOMS 是院校名录，WCAME 负责国内临床医学专业认证，两者有各自的审核口径。" },
     { question: "我们的立场是什么？", answer: "我们秉持合法、理性、尊重与建设性的沟通原则，充分尊重学院的统筹评估与决策，建议以可核查的事实和同类院校先例为依据，通过学院官方公开渠道开展良性沟通。" },
-    { question: "署名和留言会公开吗？如何撤回？", answer: "新版表单提交的留言会公开。已同意公开署名的参与者会显示署名和身份，其余留言以匿名显示。旧留言保持私密。撤回签名时，该记录的公开署名和留言也会移除。" },
+    { question: "署名和留言会公开吗？", answer: "提交的留言会公开展示。仅当您勾选同意公开署名时，名单中才会显示您的署名与身份；未勾选时，留言将以匿名形式展示。" },
     { question: "页面数据如何更新？", answer: "维护者依据官方名录复核院校状态。在线签名开启后，由签名数据库提供当前有效提交数。" }
   ],
   letterTemplate: `尊敬的学院领导、各位老师：
@@ -713,10 +713,6 @@ function bindSignatureForm() {
   const refreshPublicList = bindPublicSignatures(fields);
   const submit = byId("submitSignature");
   const status = byId("signatureStatus");
-  const management = byId("signatureManagement");
-  const code = byId("withdrawCode");
-  const withdraw = byId("withdrawSignature");
-  const copyCode = byId("copyWithdrawCode");
   const LEGACY_STORAGE_KEYS = [
     "rj4wdoms:signature:https://rj4wdoms-signatures.anacretiondisk.workers.dev/api/signatures"
   ];
@@ -801,7 +797,6 @@ function bindSignatureForm() {
     nameInput.disabled = publicListingInput.disabled = locked || anonymous;
     byId("signatureNameRequired").hidden = anonymous;
     byId("publicListConsent").hidden = !endpoint || anonymous;
-    code.disabled = withdraw.disabled = copyCode.disabled = busy;
     submit.textContent = signed ? "已提交签名" : endpoint ? "提交签名" : "生成并复制签名";
     updateCounters();
     updateReceiptPreview(signed && endpoint ? receipt.token : "");
@@ -813,20 +808,24 @@ function bindSignatureForm() {
     const publicEndpoints = publicSignatureEndpoints();
     const formUrl = endpoint ? "" : webUrl(data.contactInfo.signUpFormUrl);
     setLink("signLink", formUrl);
-    management.hidden = !endpoint;
     byId("publicSignatures").hidden = !publicEndpoints.length;
     byId("messageVisibility").hidden = !endpoint;
-    byId("formPending").textContent = endpoint
-      ? "提交即同意由倡议维护者将联署资料保存在 Cloudflare。匿名联署无需填写署名。有效记录保留 180 天，可凭撤回码提前撤回。到期或撤回后，Cloudflare 的恢复历史仍可能短期保留记录。"
-      : formUrl ? "个人签名只在本机生成。参加集中联署，请到表单提交并阅读隐私说明。"
+    const formPending = byId("formPending");
+    if (endpoint) {
+      formPending.hidden = true;
+      formPending.textContent = "";
+    } else {
+      formPending.hidden = false;
+      formPending.textContent = formUrl
+        ? "个人签名只在本机生成。参加集中联署，请到表单提交并阅读隐私说明。"
         : "站点目前未开放集中收集。可以生成个人签名，自行保留或分享。";
+    }
     const endpointKey = `${endpoints.join("|")}::${publicEndpoints.join("|")}`;
     if (endpoint) {
       storageKey = `rj4wdoms:signature:${endpoint}`;
       receipt = loadReceipt();
       if (receipt) {
-        code.value = receipt.token;
-        status.textContent = receipt.expiresAt ? "此浏览器已有签名记录。" : "上次提交结果未确认，可重试或用原撤回码撤回。";
+        status.textContent = receipt.expiresAt ? "此浏览器已有签名记录。" : "上次提交结果未确认，请稍后重试。";
       }
       if (endpointKey !== loadedEndpointKey) {
         refreshSignatureTotal();
@@ -884,7 +883,6 @@ function bindSignatureForm() {
     }
     receipt = loadReceipt() || receipt;
     if (receipt?.expiresAt > Date.now()) {
-      code.value = receipt.token;
       status.textContent = "此浏览器已有签名记录。";
       renderControls();
       return;
@@ -894,7 +892,6 @@ function bindSignatureForm() {
       const token = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
       saveReceipt({ token, expiresAt: null });
     }
-    code.value = receipt.token;
     busy = true;
     signatureRequestVersion++;
     renderControls();
@@ -909,14 +906,12 @@ function bindSignatureForm() {
       if ((response.ok || alreadyRecorded) && Number.isSafeInteger(expiry) && expiry > Date.now() && updateSignatureTotal(response.data?.total)) {
         saveReceipt({ token: receipt.token, expiresAt: expiry });
         signatureForm.reset();
-        status.textContent = alreadyRecorded ? "此前的签名已记录。本次修改未覆盖原记录。" : "签名已记录。请保存撤回码。";
-        management.open = true;
+        status.textContent = alreadyRecorded ? "此前的签名已记录。本次修改未覆盖原记录。" : "签名已记录，感谢您的支持！";
         refreshPublicList();
       } else if (response.status === 409 && response.data?.error === "withdrawn") {
         saveReceipt(null);
-        code.value = "";
         updateSignatureTotal(response.data.total);
-        status.textContent = "原签名已撤回。如需重新参与，请再次提交。";
+        status.textContent = "请再次点击提交以完成签名。";
       } else if (response.status === 429) {
         status.textContent = "操作过于频繁，请稍后重试。";
       } else if (response.status === 400 && response.data?.error === "invalid_input") {
@@ -926,41 +921,6 @@ function bindSignatureForm() {
       }
     } catch {
       status.textContent = "暂无法确认签名是否写入。填写内容已保留，可尝试切换网络后重试，重试不会重复计数。";
-    } finally {
-      busy = false;
-      renderControls();
-    }
-  });
-
-  copyCode.addEventListener("click", async () => {
-    const token = code.value.trim();
-    if (!TOKEN_FORMAT.test(token)) return;
-    if (await copyText(token)) showToast("撤回码已复制");
-    else { code.focus(); code.select(); showToast("请长按文本手动复制撤回码"); }
-  });
-  withdraw.addEventListener("click", async () => {
-    const token = code.value.trim().toLowerCase();
-    if (!endpoint || busy) return;
-    if (!TOKEN_FORMAT.test(token)) {
-      status.textContent = "请输入完整的 64 位撤回码。";
-      code.focus();
-      return;
-    }
-    if (!window.confirm("确认撤回此码对应的签名？")) return;
-    busy = true;
-    signatureRequestVersion++;
-    renderControls();
-    status.textContent = "正在撤回签名…";
-    try {
-      const response = await requestWithFallback(signatureEndpoints(), "DELETE", { token });
-      if (!response.ok || !updateSignatureTotal(response.data?.total)) throw new Error("Withdrawal not confirmed");
-      receipt = loadReceipt() || receipt;
-      if (receipt?.token === token) saveReceipt(null);
-      code.value = receipt?.token || "";
-      status.textContent = "此撤回码对应的有效签名已清除。";
-      refreshPublicList();
-    } catch {
-      status.textContent = "未能确认撤回，请保留撤回码并稍后重试。";
     } finally {
       busy = false;
       renderControls();

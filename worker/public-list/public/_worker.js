@@ -1,4 +1,4 @@
-const ALLOWED_METHODS = new Set(["GET", "POST", "DELETE", "OPTIONS"]);
+const ALLOWED_METHODS = new Set(["GET", "POST", "OPTIONS"]);
 const FORWARD_REQUEST_HEADERS = ["Origin", "Content-Type", "Content-Length", "CF-Connecting-IP"];
 const FORWARD_RESPONSE_HEADERS = [
   "Content-Type",
@@ -27,7 +27,7 @@ export default {
     const respond = (error, status) => Response.json({ error }, { status, headers });
     if (url.pathname !== "/api/signatures") return respond("not_found", 404);
     if (!ALLOWED_METHODS.has(request.method)) {
-      headers.set("Allow", "GET, POST, DELETE, OPTIONS");
+      headers.set("Allow", "GET, POST, OPTIONS");
       return respond("method_not_allowed", 405);
     }
 
@@ -50,7 +50,7 @@ export default {
       method: request.method,
       headers: upstreamHeaders
     };
-    if (request.method === "POST" || request.method === "DELETE") {
+    if (request.method === "POST") {
       init.body = request.body;
     }
 
