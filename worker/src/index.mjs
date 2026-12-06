@@ -8,6 +8,56 @@ const DAY = 24 * 60 * 60 * 1000;
 const RETENTION = 180 * DAY;
 const BODY_LIMIT = 4096;
 const PUBLIC_PAGE_SIZE = 20;
+const READ_CACHE_TTL = 15;
+const CACHE_ORIGIN = "https://cache.rj4wdoms.internal";
+
+function readCacheKey(view, offset = 0) {
+  const url = new URL(PATH, CACHE_ORIGIN);
+  if (view === "public") {
+    url.searchParams.set("view", "public");
+    url.searchParams.set("offset", String(offset));
+  }
+  return new Request(url.href, { method: "GET" });
+}
+
+async function getCachedRead(key) {
+  try {
+    const cache = globalThis.caches?.default;
+    if (!cache) return null;
+    const hit = await cache.match(key);
+    return hit ? await hit.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function putCachedRead(key, payload) {
+  try {
+    const cache = globalThis.caches?.default;
+    if (!cache) return;
+    await cache.put(key, new Response(JSON.stringify(payload), {
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": `public, max-age=${READ_CACHE_TTL}`
+      }
+    }));
+  } catch {
+    // Ignore cache write errors (e.g., local dev or workers.dev).
+  }
+}
+
+async function invalidateReadCache() {
+  try {
+    const cache = globalThis.caches?.default;
+    if (!cache) return;
+    await Promise.all([
+      cache.delete(readCacheKey("count")),
+      cache.delete(readCacheKey("public", 0))
+    ]);
+  } catch {
+    // Ignore cache invalidation errors.
+  }
+}
 
 function respond(origin, status, payload, extraHeaders = {}) {
   const headers = {
@@ -114,7 +164,7 @@ async function withdraw(database, hash, now) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const requestOrigin = request.headers.get("Origin");
     const origin = requestOrigin === env.SITE_ORIGIN ? requestOrigin : null;
     const method = request.method;
@@ -134,18 +184,31 @@ export default {
 
     try {
       const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-      const key = `${method === "GET" ? "read" : "write"}:${ip}`;
-      if (!(await env.SIGNATURE_LIMIT.limit({ key })).success) {
+      const isRead = method === "GET";
+      const limiter = isRead ? (env.READ_LIMIT || env.SIGNATURE_LIMIT) : env.SIGNATURE_LIMIT;
+      const key = `${isRead ? "read" : "write"}:${ip}`;
+      if (!(await limiter.limit({ key })).success) {
         return respond(origin, 429, { error: "rate_limit" }, { "Retry-After": "60" });
       }
       const now = Date.now();
-      if (method === "GET") {
-        if (url.searchParams.get("view") === "public") {
+      if (isRead) {
+        const view = url.searchParams.get("view");
+        if (view === "public") {
           const offset = Number(url.searchParams.get("offset") || "0");
           if (!Number.isSafeInteger(offset) || offset < 0) return respond(origin, 400, { error: "invalid_offset" });
-          return respond(origin, 200, await listPublic(env.DB, now, offset));
+          const cacheKey = readCacheKey("public", offset);
+          const cached = await getCachedRead(cacheKey);
+          if (cached) return respond(origin, 200, cached);
+          const fresh = await listPublic(env.DB, now, offset);
+          ctx?.waitUntil(putCachedRead(cacheKey, fresh));
+          return respond(origin, 200, fresh);
         }
-        return respond(origin, 200, await countStatement(env.DB, now).first());
+        const cacheKey = readCacheKey("count");
+        const cached = await getCachedRead(cacheKey);
+        if (cached) return respond(origin, 200, cached);
+        const fresh = await countStatement(env.DB, now).first();
+        ctx?.waitUntil(putCachedRead(cacheKey, fresh));
+        return respond(origin, 200, fresh);
       }
       if (request.headers.get("Content-Type")?.split(";", 1)[0].trim().toLowerCase() !== "application/json") {
         return respond(origin, 415, { error: "expected_json" });
@@ -156,7 +219,11 @@ export default {
         return respond(origin, 400, { error: "invalid_input" });
       }
       const hash = await hashToken(body.token);
-      if (method === "DELETE") return respond(origin, 200, await withdraw(env.DB, hash, now));
+      if (method === "DELETE") {
+        const result = await withdraw(env.DB, hash, now);
+        ctx?.waitUntil(invalidateReadCache());
+        return respond(origin, 200, result);
+      }
 
       if (url.searchParams.get("view") === "receipt") {
         const receipt = await readReceipt(env.DB, hash, now);
@@ -186,6 +253,7 @@ export default {
         publicListing: !anonymous && body.publicListing === true ? 1 : 0,
         publicMessage: message && body.publicMessage === true ? 1 : 0
       }, now);
+      if (result.status === 201) ctx?.waitUntil(invalidateReadCache());
       return respond(origin, result.status, result.payload);
     } catch {
       return respond(origin, 503, { error: "unavailable" });

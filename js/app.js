@@ -1,15 +1,16 @@
 "use strict";
 
 const FALLBACK_DATA = {
-  metadata: { lastUpdated: "2026-12-05", verifiedOn: "2026-12-05", source: "search.wdoms.org" },
+  metadata: { lastUpdated: "2026-12-06", verifiedOn: "2026-12-05", source: "search.wdoms.org" },
   stats: { currentSignatures: null, confirmed: false },
   schoolInfo: {
     mainCampus: { name: "温州医科大学本部", faimer_id: "F0000395", status: "LISTED" },
     renjin: { name: "温州医科大学仁济学院", faimer_id: null, status: "NOT_LISTED" }
   },
   contactInfo: {
-    signatureApiUrl: null,
-    publicSignatureApiUrl: null,
+    signatureApiUrl: "https://rj4wdoms-api.acretiondisk.top/api/signatures",
+    publicSignatureApiUrl: "https://rj4wdoms-api.acretiondisk.top/api/signatures",
+    backupSignatureApiUrl: "https://rj4wdoms-signatures.anacretiondisk.workers.dev/api/signatures",
     schoolContactsVerified: false,
     deanEmail: null,
     academicAffairsUrl: "https://jwc.wmu.edu.cn/bgpt/lxwm.htm",
@@ -32,7 +33,7 @@ const FALLBACK_DATA = {
   faqItems: [
     { question: "签名后需要向学院发建言信吗？", answer: "寄信由你自行决定。个人签名可在本页生成和复制。若选择向学院实名建言，收件方会看到你主动填写的身份信息。" },
     { question: "独立学院能申请 WDOMS 吗？和专业认证有什么区别？", answer: "已有独立学院可作为核对先例。WDOMS 是院校名录，WCAME 负责国内临床医学专业认证，两者有各自的审核口径。" },
-    { question: "我们的立场是什么？", answer: "坚持合法、理性、建设性和非对抗。我们尊重学院的评估和决策，建议从事实出发，通过学院公开渠道沟通。" },
+    { question: "我们的立场是什么？", answer: "我们秉持合法、理性、尊重与建设性的沟通原则，充分尊重学院的统筹评估与决策，建议以可核查的事实和同类院校先例为依据，通过学院官方公开渠道开展良性沟通。" },
     { question: "署名和留言会公开吗？如何撤回？", answer: "新版表单提交的留言会公开。已同意公开署名的参与者会显示署名和身份，其余留言以匿名显示。旧留言保持私密。撤回签名时，该记录的公开署名和留言也会移除。" },
     { question: "页面数据如何更新？", answer: "维护者依据官方名录复核院校状态。在线签名开启后，由签名数据库提供当前有效提交数。" }
   ],
@@ -54,7 +55,7 @@ const FALLBACK_DATA = {
 
 四、建议的下一步
 
-恳请学院协调教务及国际交流相关部门，通过 WDOMS 官方渠道核实申请条件、材料和费用，明确本土临床项目的申报主体。若符合条件，建议启动申请，并向同学说明可公开的进展与适用范围。
+恳请学院协调教务及国际交流相关部门，通过 WDOMS 官方渠道核实申请条件、材料和费用，明确本土临床项目的申报主体。若符合条件，建议启动申请，并向师生说明相关进展与适用范围。
 
 我尊重学院的评估和决策，希望以理性、建设性的方式共同推进此事。感谢学院和各位老师的阅读与考虑。
 
@@ -124,7 +125,7 @@ function contactUrl(value) {
 }
 
 function signatureEndpoint(value = data.contactInfo.signatureApiUrl) {
-  if (!window.isSecureContext || !window.crypto || typeof fetch !== "function") return "";
+  if (location.protocol === "file:" || !window.isSecureContext || !window.crypto || typeof fetch !== "function") return "";
   try {
     const url = new URL(text(value));
     const local = url.protocol === "http:" && location.protocol === "http:" &&
@@ -134,6 +135,20 @@ function signatureEndpoint(value = data.contactInfo.signatureApiUrl) {
   } catch {
     return "";
   }
+}
+
+function signatureEndpoints() {
+  return Array.from(new Set([
+    signatureEndpoint(data.contactInfo.signatureApiUrl),
+    signatureEndpoint(data.contactInfo.backupSignatureApiUrl)
+  ].filter(Boolean)));
+}
+
+function publicSignatureEndpoints() {
+  return Array.from(new Set([
+    signatureEndpoint(data.contactInfo.publicSignatureApiUrl),
+    ...signatureEndpoints()
+  ].filter(Boolean)));
 }
 
 function setLink(id, url) {
@@ -251,9 +266,27 @@ async function requestSignatures(endpoint, method = "GET", payload) {
   }
 }
 
+async function requestWithFallback(endpoints, method = "GET", payload, queryParams) {
+  let lastError;
+  for (let i = 0; i < endpoints.length; i++) {
+    const url = new URL(endpoints[i]);
+    if (queryParams) {
+      for (const [k, v] of Object.entries(queryParams)) url.searchParams.set(k, String(v));
+    }
+    try {
+      const response = await requestSignatures(url.href, method, payload);
+      if (i + 1 < endpoints.length && (response.status === 502 || response.status === 503)) continue;
+      return response;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError || new Error("Signature endpoint unavailable");
+}
+
 async function requestPublicSignatures(offset) {
-  const backup = signatureEndpoint(data.contactInfo.publicSignatureApiUrl);
-  for (const endpoint of new Set([backup, signatureEndpoint()].filter(Boolean))) {
+  const endpoints = publicSignatureEndpoints();
+  for (const endpoint of endpoints) {
     const url = new URL(endpoint);
     url.searchParams.set("view", "public");
     url.searchParams.set("offset", String(offset));
@@ -261,7 +294,7 @@ async function requestPublicSignatures(offset) {
       const { ok, data: result } = await requestSignatures(url.href);
       if (ok && Array.isArray(result?.signatures) && typeof result.more === "boolean") return result;
     } catch {
-      // Try the other address for the same public records.
+      // Try the next address for the same public records.
     }
   }
   throw new Error("List unavailable");
@@ -274,10 +307,12 @@ function updateSignatureTotal(total) {
   return true;
 }
 
-async function refreshSignatureTotal(endpoint) {
+async function refreshSignatureTotal() {
+  const endpoints = signatureEndpoints();
+  if (!endpoints.length) return;
   const version = signatureRequestVersion;
   try {
-    const response = await requestSignatures(endpoint);
+    const response = await requestWithFallback(endpoints);
     if (version === signatureRequestVersion && response.ok) updateSignatureTotal(response.data?.total);
   } catch {
     // The signature form can still retry independently of the counter.
@@ -337,7 +372,7 @@ async function generatePoster() {
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Canvas unavailable");
     const font = getComputedStyle(document.documentElement).getPropertyValue("--font-site").trim();
-    await waitForArtworkFont("学生发起的联署倡议支持仁济学院申请加入 WDOMS让境外机构通过世界医学院校名录查到仁济的医学教育信息。扫码阅读·参与");
+    await waitForArtworkFont("学生发起的建言倡议支持仁济学院评估加入 WDOMS让境外机构通过世界医学院校名录查到仁济的医学教育信息。扫码阅读·参与联署");
     const paper = "#fbf6ef";
     const wine = "#80293d";
     const ink = "#241d22";
@@ -364,9 +399,9 @@ async function generatePoster() {
       context.drawImage(seal, 326, 96, 98, 98);
       context.restore();
     }
-    drawText("学生发起的联署倡议", 249, "28px " + font, wine);
+    drawText("学生发起的建言倡议", 249, "28px " + font, wine);
     drawText("支持仁济学院", 363, "73px " + font, ink);
-    drawText("申请加入 WDOMS", 455, "65px " + font, wine);
+    drawText("评估加入 WDOMS", 455, "65px " + font, wine);
     context.fillStyle = "#cc9ba7";
     context.fillRect(347, 528, 56, 3);
     drawText("让境外机构通过世界医学院校名录", 590, "32px " + font, ink);
@@ -523,15 +558,13 @@ function bindReceiptPreview(getSignature) {
       reset();
       return;
     }
-    const { endpoint, token } = getSignature();
-    if (!endpoint || !token) return;
+    const { endpoints, token } = getSignature();
+    if (!endpoints.length || !token) return;
     const current = ++revision;
     button.disabled = true;
     status.textContent = "正在生成签署凭证…";
     try {
-      const url = new URL(endpoint);
-      url.searchParams.set("view", "receipt");
-      const { ok, data: receipt } = await requestSignatures(url.href, "POST", { token });
+      const { ok, data: receipt } = await requestWithFallback(endpoints, "POST", { token }, { view: "receipt" });
       if (current !== revision) return;
       if (!ok || typeof receipt?.name !== "string" || !receipt.name ||
           !Number.isSafeInteger(receipt.createdAt) || !TOKEN_FORMAT.test(receipt.recordHash || "")) {
@@ -574,72 +607,97 @@ function bindReceiptPreview(getSignature) {
 }
 
 function bindPublicSignatures(fields) {
+  const PREVIEW_COUNT = 4;
   const panel = byId("publicSignatures");
   const list = byId("publicList");
   const status = byId("publicListStatus");
+  const toggle = byId("publicListToggle");
   const more = byId("publicListMore");
   const labels = new Map(Array.from(fields.querySelectorAll('input[name="identity"]'), input =>
     [input.value, input.closest("label").textContent.trim()]
   ));
+  labels.set("student", "本校在读学生");
   let revision = 0;
-  let offset = 0;
+  let items = [];
+  let hasMore = false;
+  let expanded = false;
+  let failed = false;
+
+  function renderRow(signature) {
+    const row = document.createElement("li");
+    const name = document.createElement("strong");
+    const identity = document.createElement("span");
+    name.dir = "auto";
+    name.textContent = signature.name;
+    identity.dir = "auto";
+    identity.textContent = signature.identity === "custom"
+      ? signature.customIdentity || ""
+      : labels.get(signature.identity) || "";
+    row.append(name, identity);
+    if (typeof signature.message === "string" && signature.message) {
+      const message = document.createElement("p");
+      message.className = "public-signature-message";
+      message.dir = "auto";
+      message.textContent = signature.message;
+      row.append(message);
+    }
+    return row;
+  }
+
+  function renderItems() {
+    const visible = expanded ? items : items.slice(0, PREVIEW_COUNT);
+    list.replaceChildren(...visible.map(renderRow));
+    const canExpand = items.length > PREVIEW_COUNT || hasMore;
+    toggle.hidden = !canExpand;
+    toggle.setAttribute("aria-expanded", String(expanded));
+    toggle.textContent = expanded ? "收起名单" : "查看全部";
+    if (!failed) {
+      status.textContent = items.length ? "" : "还没有公开署名或留言。";
+      more.hidden = !expanded || !hasMore;
+      more.textContent = "加载更多";
+    }
+  }
 
   async function load(reset) {
-    if (panel.hidden || !panel.open) return;
+    if (panel.hidden) return;
     const current = ++revision;
     if (reset) {
+      items = [];
+      hasMore = false;
+      failed = false;
       list.textContent = "";
       more.hidden = true;
-      offset = 0;
+      toggle.hidden = true;
     }
     more.disabled = true;
+    toggle.disabled = true;
     status.textContent = "正在读取联署名单…";
     try {
-      const { signatures, more: hasMore } = await requestPublicSignatures(offset);
+      const result = await requestPublicSignatures(items.length);
       if (current !== revision) return;
-      for (const signature of signatures) {
-        const row = document.createElement("li");
-        const name = document.createElement("strong");
-        const identity = document.createElement("span");
-        name.dir = "auto";
-        name.textContent = signature.name;
-        identity.dir = "auto";
-        identity.textContent = signature.identity === "custom"
-          ? signature.customIdentity || ""
-          : labels.get(signature.identity) || "";
-        row.append(name, identity);
-        if (typeof signature.message === "string" && signature.message) {
-          const message = document.createElement("p");
-          message.className = "public-signature-message";
-          message.dir = "auto";
-          message.textContent = signature.message;
-          row.append(message);
-        }
-        list.append(row);
-      }
-      offset += signatures.length;
-      status.textContent = offset ? "" : "还没有公开署名或留言。";
-      more.hidden = !hasMore;
-      more.textContent = "查看更多";
+      items.push(...result.signatures);
+      hasMore = result.more;
+      failed = false;
+      renderItems();
     } catch {
       if (current !== revision) return;
+      failed = true;
       status.textContent = "暂时无法读取联署名单。";
       more.hidden = false;
       more.textContent = "重试";
     } finally {
-      if (current === revision) more.disabled = false;
+      if (current === revision) {
+        more.disabled = false;
+        toggle.disabled = false;
+      }
     }
   }
 
-  panel.addEventListener("toggle", () => {
-    if (panel.open) load(true);
-    else {
-      revision++;
-      list.textContent = "";
-      more.hidden = true;
-    }
+  toggle.addEventListener("click", () => {
+    expanded = !expanded;
+    renderItems();
   });
-  more.addEventListener("click", () => load(false));
+  more.addEventListener("click", () => load(items.length === 0));
   return () => load(true);
 }
 
@@ -667,10 +725,13 @@ function bindSignatureForm() {
   const fields = signatureForm.querySelector("fieldset");
   const customIdentityField = byId("customIdentityField");
   const customIdentityInput = byId("customIdentity");
+  const customIdentityCount = byId("customIdentityCount");
   const customIdentityOption = fields.querySelector('input[value="custom"]');
   const nameInput = byId("signName");
+  const nameCount = byId("signNameCount");
   const anonymousInput = byId("signAnonymous");
   const messageInput = byId("signMessage");
+  const messageCount = byId("signMessageCount");
   const publicListingInput = byId("signPublic");
   const refreshPublicList = bindPublicSignatures(fields);
   const submit = byId("submitSignature");
@@ -679,16 +740,38 @@ function bindSignatureForm() {
   const code = byId("withdrawCode");
   const withdraw = byId("withdrawSignature");
   const copyCode = byId("copyWithdrawCode");
+  const LEGACY_STORAGE_KEYS = [
+    "rj4wdoms:signature:https://rj4wdoms-signatures.anacretiondisk.workers.dev/api/signatures"
+  ];
   let endpoint = "";
+  let loadedEndpointKey = "";
   let storageKey = "";
   let receipt = null;
   let busy = false;
-  const updateReceiptPreview = bindReceiptPreview(() => ({ endpoint, token: receipt?.token }));
+  const updateReceiptPreview = bindReceiptPreview(() => ({ endpoints: signatureEndpoints(), token: receipt?.token }));
+
+  function parseStoredReceipt(raw) {
+    try {
+      const stored = JSON.parse(raw);
+      return TOKEN_FORMAT.test(stored?.token) && (stored.expiresAt === null || stored.expiresAt > Date.now()) ? stored : null;
+    } catch {
+      return null;
+    }
+  }
 
   function loadReceipt() {
     try {
-      const stored = JSON.parse(localStorage.getItem(storageKey));
-      return TOKEN_FORMAT.test(stored?.token) && (stored.expiresAt === null || stored.expiresAt > Date.now()) ? stored : null;
+      const primary = parseStoredReceipt(localStorage.getItem(storageKey));
+      if (primary) return primary;
+      for (const legacyKey of LEGACY_STORAGE_KEYS) {
+        if (legacyKey === storageKey) continue;
+        const legacy = parseStoredReceipt(localStorage.getItem(legacyKey));
+        if (legacy) {
+          localStorage.setItem(storageKey, JSON.stringify(legacy));
+          return legacy;
+        }
+      }
+      return null;
     } catch {
       return null;
     }
@@ -697,11 +780,27 @@ function bindSignatureForm() {
   function saveReceipt(next) {
     receipt = next;
     try {
-      if (receipt) localStorage.setItem(storageKey, JSON.stringify(receipt));
-      else localStorage.removeItem(storageKey);
+      if (receipt) {
+        localStorage.setItem(storageKey, JSON.stringify(receipt));
+      } else {
+        localStorage.removeItem(storageKey);
+        LEGACY_STORAGE_KEYS.forEach(key => localStorage.removeItem(key));
+      }
     } catch {
       // Keep the receipt available in this page when storage is blocked.
     }
+  }
+
+  function updateCounters() {
+    const customLen = [...customIdentityInput.value.trim()].length;
+    customIdentityCount.textContent = `${customLen} / 8`;
+    customIdentityCount.classList.toggle("over-limit", customLen > 8);
+    const nameLen = anonymousInput.checked ? 0 : nameInput.value.length;
+    nameCount.textContent = `${nameLen} / 40`;
+    nameCount.hidden = anonymousInput.checked;
+    const msgLen = messageInput.value.length;
+    messageCount.textContent = `${msgLen} / 500`;
+    messageCount.classList.toggle("over-limit", msgLen > 500);
   }
 
   function validateCustomIdentity() {
@@ -727,20 +826,24 @@ function bindSignatureForm() {
     byId("publicListConsent").hidden = !endpoint || anonymous;
     code.disabled = withdraw.disabled = copyCode.disabled = busy;
     submit.textContent = signed ? "已提交签名" : endpoint ? "提交签名" : "生成并复制签名";
+    updateCounters();
     updateReceiptPreview(signed && endpoint ? receipt.token : "");
   }
 
   function updateMode() {
-    endpoint = signatureEndpoint();
+    const endpoints = signatureEndpoints();
+    endpoint = endpoints[0] || "";
+    const publicEndpoints = publicSignatureEndpoints();
     const formUrl = endpoint ? "" : webUrl(data.contactInfo.signUpFormUrl);
     setLink("signLink", formUrl);
     management.hidden = !endpoint;
-    byId("publicSignatures").hidden = !endpoint && !signatureEndpoint(data.contactInfo.publicSignatureApiUrl);
+    byId("publicSignatures").hidden = !publicEndpoints.length;
     byId("messageVisibility").hidden = !endpoint;
     byId("formPending").textContent = endpoint
       ? "提交即同意由倡议维护者将联署资料保存在 Cloudflare。匿名联署无需填写署名。有效记录保留 180 天，可凭撤回码提前撤回。到期或撤回后，Cloudflare 的恢复历史仍可能短期保留记录。"
       : formUrl ? "个人签名只在本机生成。参加集中联署，请到表单提交并阅读隐私说明。"
         : "站点目前未开放集中收集。可以生成个人签名，自行保留或分享。";
+    const endpointKey = `${endpoints.join("|")}::${publicEndpoints.join("|")}`;
     if (endpoint) {
       storageKey = `rj4wdoms:signature:${endpoint}`;
       receipt = loadReceipt();
@@ -748,8 +851,14 @@ function bindSignatureForm() {
         code.value = receipt.token;
         status.textContent = receipt.expiresAt ? "此浏览器已有签名记录。" : "上次提交结果未确认，可重试或用原撤回码撤回。";
       }
-      refreshSignatureTotal(endpoint);
+      if (endpointKey !== loadedEndpointKey) {
+        refreshSignatureTotal();
+      }
     }
+    if (publicEndpoints.length && endpointKey !== loadedEndpointKey) {
+      refreshPublicList();
+    }
+    loadedEndpointKey = endpointKey;
     renderControls();
   }
 
@@ -757,6 +866,7 @@ function bindSignatureForm() {
     output.hidden = true;
     output.value = "";
     status.textContent = "";
+    updateCounters();
   });
   fields.addEventListener("change", event => {
     if (event.target.name === "identity") renderControls();
@@ -788,7 +898,7 @@ function bindSignatureForm() {
     }
     if (!endpoint) {
       const identityLabel = customIdentity || selectedIdentity.closest("label").textContent.trim();
-      const signature = `我支持温州医科大学仁济学院评估申请世界医学院校名录（WDOMS），并向同学公开可分享的进展。\n身份：${identityLabel}\n署名：${anonymous ? "匿名" : name}` + (message ? `\n想说的话：${message}` : "");
+      const signature = `我支持温州医科大学仁济学院评估申请加入世界医学院校名录（WDOMS）的可行性，并期待学院适时向师生通报相关进展。\n身份：${identityLabel}\n署名：${anonymous ? "匿名" : name}` + (message ? `\n想说的话：${message}` : "");
       output.value = signature;
       output.hidden = false;
       if (await copyText(signature)) showToast("个人签名已复制");
@@ -813,7 +923,7 @@ function bindSignatureForm() {
     renderControls();
     status.textContent = "正在提交签名…";
     try {
-      const response = await requestSignatures(endpoint, "POST", {
+      const response = await requestWithFallback(signatureEndpoints(), "POST", {
         identity, ...(customIdentity ? { customIdentity } : {}), name, anonymous, message, publicMessage: Boolean(message),
         publicListing: !anonymous && publicListingInput.checked, token: receipt.token
       });
@@ -865,7 +975,7 @@ function bindSignatureForm() {
     renderControls();
     status.textContent = "正在撤回签名…";
     try {
-      const response = await requestSignatures(endpoint, "DELETE", { token });
+      const response = await requestWithFallback(signatureEndpoints(), "DELETE", { token });
       if (!response.ok || !updateSignatureTotal(response.data?.total)) throw new Error("Withdrawal not confirmed");
       receipt = loadReceipt() || receipt;
       if (receipt?.token === token) saveReceipt(null);
@@ -961,7 +1071,7 @@ async function loadData() {
       timer = setTimeout(() => {
         if (controller) controller.abort();
         reject(new Error("Data request timed out"));
-      }, 3500);
+      }, 6000);
     });
     const request = fetch("./data.json", { cache: "no-cache", signal: controller ? controller.signal : undefined }).then(response => {
       if (!response.ok) throw new Error("Data request failed");

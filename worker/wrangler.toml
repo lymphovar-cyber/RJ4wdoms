@@ -22,3 +22,8 @@ database_id = "6409c582-2782-4d72-9609-697ee17e34a3"
 name = "SIGNATURE_LIMIT"
 namespace_id = "416501"
 simple = { limit = 30, period = 60 }
+
+[[ratelimits]]
+name = "READ_LIMIT"
+namespace_id = "416502"
+simple = { limit = 180, period = 60 }

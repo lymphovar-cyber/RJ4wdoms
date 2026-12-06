@@ -24,10 +24,11 @@
   --color-paper: #FFFCF5;
 
   /* Typography */
-  --font-site: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-site: "Noto Sans SC", var(--font-body);
   --font-serif: "Noto Serif SC", var(--font-site);
-  --font-sans: var(--font-site);
-  --font-mono: var(--font-site);
+  --font-sans: var(--font-body);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Spacing — 8px grid */
   --space-1: 8px;
@@ -67,8 +68,8 @@ html {
 }
 
 body {
-  font-family: var(--font-sans);
-  font-weight: 900;
+  font-family: var(--font-body);
+  font-weight: 400;
   font-size: 16px;
   line-height: 1.75;
   color: var(--color-body-text);
@@ -151,9 +152,9 @@ h2 {
 }
 
 h3 {
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
   font-size: 1.0625rem;
-  font-weight: 900;
+  font-weight: 700;
   color: var(--color-primary-text);
 }
 
@@ -164,7 +165,7 @@ h3 {
 
 .sub-heading {
   font-size: 1rem;
-  font-weight: 900;
+  font-weight: 700;
   color: var(--color-navy);
   margin: var(--space-4) 0 var(--space-2);
   padding-bottom: var(--space-1);
@@ -208,6 +209,7 @@ code {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
+  font-family: var(--font-site);
   font-size: 0.9375rem;
   font-weight: 900;
   color: var(--color-navy);
@@ -306,10 +308,11 @@ code {
   line-height: 1.4;
 }
 
-.hero-school { font-size: clamp(18px, 2vw, 24px); font-weight: 900; }
+.hero-school { font-family: var(--font-site); font-size: clamp(18px, 2vw, 24px); font-weight: 900; }
 .hero-purpose {
   padding-inline-start: var(--space-1);
   border-inline-start: 1px solid var(--color-hero-muted);
+  font-family: var(--font-site);
   font-size: clamp(14px, 1.4vw, 18px);
   font-weight: 900;
 }
@@ -334,9 +337,9 @@ code {
   display: inline-flex;
   align-items: flex-start;
   gap: var(--space-1);
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 0.75rem;
-  font-weight: 900;
+  font-weight: 600;
   padding: var(--space-1);
   line-height: 1.5;
   border-radius: var(--radius-sm);
@@ -382,13 +385,15 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
 
 
 .progress-count {
-  font-family: var(--font-mono);
+  font-family: var(--font-body);
   font-size: 0.875rem;
   line-height: 1.2;
 }
 
 .progress-count strong {
+  font-family: var(--font-site);
   font-size: 32px;
+  font-weight: 900;
   color: var(--color-navy);
   overflow-wrap: anywhere;
 }
@@ -416,7 +421,7 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
   max-width: 100%;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
-  font-family: var(--font-sans);
+  font-family: var(--font-site);
   font-size: 0.9375rem;
   font-weight: 900;
   line-height: 1.35;
@@ -538,7 +543,7 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
 }
 
 .benefit-icon { width: 32px; height: 32px; color: var(--color-navy); margin-bottom: var(--space-2); }
-.benefit h3 { margin-bottom: var(--space-1); font-weight: 900; }
+.benefit h3 { margin-bottom: var(--space-1); font-weight: 700; }
 .benefit p, .benefit-note { font-size: 0.9375rem; }
 .benefit-note { margin-top: var(--space-2); }
 .benefit-sources { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); font-size: 0.875rem; }
@@ -558,7 +563,7 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
 
 .callout-label {
   font-size: 0.75rem;
-  font-weight: 900;
+  font-weight: 700;
   text-transform: uppercase;
   color: var(--color-navy);
   margin-bottom: var(--space-1);
@@ -597,7 +602,7 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
 }
 
 .precedent-name {
-  font-weight: 900;
+  font-weight: 700;
   font-size: 0.9375rem;
   color: var(--color-primary-text);
   margin-bottom: 4px;
@@ -640,7 +645,7 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
   padding: 10px 16px;
   background: var(--color-navy);
   color: rgba(255,255,255,0.9);
-  font-weight: 900;
+  font-weight: 700;
   text-align: left;
   font-size: 0.8125rem;
 }
@@ -662,7 +667,7 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
 
 .peer-table tr.row-highlight > * {
   background: rgba(15, 42, 74, 0.04);
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .badge-yes {
@@ -671,7 +676,7 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
   gap: 4px;
   color: var(--color-success);
   font-size: 0.8125rem;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 .badge-no {
@@ -680,14 +685,14 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
   gap: 4px;
   color: var(--color-action);
   font-size: 0.8125rem;
-  font-weight: 900;
+  font-weight: 700;
 }
 
 
 .highlight-punch {
-  font-family: var(--font-site);
-  font-size: 1.0625rem;
-  font-weight: 900;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 700;
   color: var(--color-navy);
   text-align: center;
   padding: var(--space-3);
@@ -737,8 +742,14 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
   margin-top: var(--space-2);
 }
 
+.action-statement {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-primary-text);
+}
+
 .identity-picker { border: 0; min-inline-size: 0; margin-bottom: var(--space-2); }
-.identity-picker legend, .signature-name { font-weight: 900; color: var(--color-primary-text); }
+.identity-picker legend, .signature-name { font-weight: 700; color: var(--color-primary-text); }
 .identity-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-1); margin-top: var(--space-1); }
 .identity-options label {
   display: flex;
@@ -748,21 +759,37 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--color-rule);
   border-radius: var(--radius-sm);
+  font-size: 0.9375rem;
   cursor: pointer;
   transition: background var(--duration) var(--ease-out), border-color var(--duration) var(--ease-out);
 }
 .identity-options label:hover { background: var(--color-cool-bg); }
-.identity-options label:has(input:checked) { border-color: var(--color-navy); background: var(--color-cool-bg); }
+.identity-options label:has(input:checked) { border-color: var(--color-navy); background: var(--color-cool-bg); font-weight: 700; }
 .identity-options input { flex: none; accent-color: var(--color-navy); width: 18px; height: 18px; }
 .custom-identity { margin-top: var(--space-2); }
+.field-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-1); margin-bottom: var(--space-1); }
+.field-label-row .signature-name { margin-bottom: 0; }
+.char-counter { font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-muted); white-space: nowrap; }
+.char-counter.over-limit { color: var(--color-action); font-weight: 700; }
 .signature-name { display: block; margin-bottom: var(--space-1); }
-.signature-name span { color: var(--color-muted); font-size: 0.8125rem; font-weight: 900; }
+.signature-name span { color: var(--color-muted); font-size: 0.8125rem; font-weight: 400; }
 .signature-name-row { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-1); }
 .signature-name-row .signature-name { margin-bottom: 0; }
+.signature-name-row .char-counter { margin-left: auto; }
 .signature-anonymous { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 44px; cursor: pointer; }
 .signature-anonymous input { width: 18px; height: 18px; accent-color: var(--color-navy); }
 .signature-input:disabled { background: var(--bg-base); opacity: 0.65; }
 .signature-message-label { margin-top: var(--space-2); }
+.public-signatures-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  margin-bottom: var(--space-1);
+}
+.public-signatures-head h3 { margin: 0; color: var(--color-navy); }
+.public-signatures-note { margin-bottom: var(--space-1); font-size: 0.875rem; color: var(--color-muted); }
 .public-list-consent {
   display: flex;
   align-items: flex-start;
@@ -784,8 +811,8 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
 }
 .public-signatures-list strong {
   color: var(--color-primary-text);
-  font-size: 1.25rem;
-  font-weight: 900;
+  font-size: 1.0625rem;
+  font-weight: 700;
   line-height: 1.35;
 }
 .public-signatures-list span { color: var(--color-muted); font-size: 0.8125rem; text-align: end; }
@@ -793,8 +820,8 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
   grid-column: 1 / -1;
   margin: 0;
   color: var(--color-body-text);
-  font-family: var(--font-sans);
-  font-size: 0.875rem;
+  font-family: var(--font-body);
+  font-size: 0.9375rem;
   font-weight: 400;
   line-height: 1.75;
   white-space: pre-wrap;
@@ -804,7 +831,7 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
 .signature-receipt { margin-top: var(--space-2); }
 .signature-receipt .poster-preview img { width: 100%; max-width: 592px; }
 .signature-receipt .poster-preview canvas { width: 100%; max-width: 592px; }
-.signature-management summary { cursor: pointer; color: var(--color-navy); font-weight: 900; }
+.signature-management summary { cursor: pointer; color: var(--color-navy); font-weight: 700; }
 .signature-management label { display: block; margin: var(--space-1) 0; }
 .signature-management input { font-family: var(--font-mono); }
 .btn:disabled { cursor: default; opacity: 0.65; box-shadow: none; }
@@ -984,7 +1011,7 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
 .voice-author {
   font-size: 0.8125rem;
   color: var(--color-muted);
-  font-weight: 900;
+  font-weight: 700;
 }
 
 /* ========================================
@@ -1013,9 +1040,9 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
   background: none;
   border: none;
   cursor: pointer;
-  font-family: var(--font-sans);
+  font-family: var(--font-body);
   font-size: 0.9375rem;
-  font-weight: 900;
+  font-weight: 700;
   color: var(--color-primary-text);
   text-align: left;
   transition: background var(--duration) var(--ease-out);
@@ -1150,7 +1177,7 @@ a.status-chip:focus-visible { outline-color: var(--bg-card); }
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-sm);
   font-size: 0.875rem;
-  font-weight: 900;
+  font-weight: 700;
   display: flex;
   align-items: center;
   gap: 8px;

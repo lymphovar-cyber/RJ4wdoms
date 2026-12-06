@@ -32,9 +32,11 @@ npx wrangler@4 deploy
 
 签名表保存身份类别、署名（匿名时为空）、选填留言、时间和撤回码哈希。新版表单在提交前告知留言将公开，并在提交时明确标记公开。历史留言和旧版表单的留言保持私密。仅在参与者同意公开署名时展示署名和身份，其他公开留言以匿名显示。名单不返回签署时间或撤回码。仅授予负责联署的维护人员 D1 访问权限，避免导出或传播签名。有效记录在 180 天后停止计数，Worker 的每日定时任务清理已到期记录。撤回会立即清除活动记录中的身份、署名和留言，短期留存凭证哈希以防止延迟请求恢复已撤回的签名。Cloudflare 的 [D1 恢复历史](https://developers.cloudflare.com/d1/reference/time-travel/) 仍可能短期包含已删除记录。请在生产环境维持请求内容日志关闭。接口按 IP 作基础限流，签名统计按有效提交计数，未验证参与者身份。同一次请求重试沿用同一份凭证。
 
-## 公开名单备用入口
+## 自定义域名统一入口
 
-公开名单优先请求 `contactInfo.publicSignatureApiUrl`，请求失败时尝试原 Worker。只读入口的源码和 Service Binding 配置位于 `worker/public-list/`，通过 `npx wrangler@4 pages deploy public --branch main` 发布。Cloudflare Pages 项目绑定 `rj4wdoms-api.acretiondisk.top`，阿里云 DNS 的同名 CNAME 指向 `rj4wdoms-public-list.pages.dev`。入口仅转发 `GET /api/signatures?view=public`，签名、撤回和凭证查询使用原接口。
+主接口与公开名单优先使用自定义域名 `contactInfo.signatureApiUrl`（当前配置为 `https://rj4wdoms-api.acretiondisk.top/api/signatures`），以提升国内网络与微信内置浏览器下的连接稳定性；当主接口发生网络超时或不可达时，前端会自动回退至 `contactInfo.backupSignatureApiUrl`（原 `*.workers.dev` 地址）。
+
+代理入口源码与 Service Binding 配置位于 `worker/public-list/`，通过 `npx wrangler@4 pages deploy public --branch main` 发布。Cloudflare Pages 项目绑定 `rj4wdoms-api.acretiondisk.top`，阿里云 DNS 的同名 CNAME 指向 `rj4wdoms-public-list.pages.dev`。代理入口转发 `/api/signatures` 的 `GET / POST / DELETE / OPTIONS` 全部方法，主 Worker 则对读请求启用 15 秒边缘缓存与独立读限流（180 次/分钟），并在写入或撤回时自动清理读缓存。
 
 ## 本地预览
 
@@ -56,7 +58,8 @@ npx wrangler@4 deploy
 | --- | --- |
 | `stats.currentSignatures` | 按已核对、去重的结果填写整数。没有汇总数据时保持 `null`。 |
 | `stats.confirmed` / `metadata.lastUpdated` | 未启用 Worker 时可手动维护经过核对的统计。启用在线签名后，D1 总数优先。 |
-| `contactInfo.signatureApiUrl` | Worker 完整 HTTPS 接口地址，以 `/api/signatures` 结尾。设为 `null` 时保留本机复制签名。 |
+| `contactInfo.signatureApiUrl` | 主签名 HTTPS 接口地址（推荐自定义域名），以 `/api/signatures` 结尾。设为 `null` 时保留本机复制签名。 |
+| `contactInfo.backupSignatureApiUrl` | 备用签名 HTTPS 接口地址（如原 `workers.dev` 地址），主接口网络不可达时自动回退。 |
 | `contactInfo.signUpFormUrl` | 未启用 Worker 时可配置外部收集表。 |
 | `contactInfo.deanEmail` / `contactInfo.academicAffairsEmail` | 仅填写学院官方公开邮箱。若提供的是线上信箱，可分别使用 `deanUrl`、`academicAffairsUrl` 设置 HTTPS 地址。地址不从 WDOMS 推断。 |
 | `contactInfo.schoolContactsVerified` | 在学院官网核对邮箱或院长信箱用途与地址后改为 `true`。尚未核验的对应字段保持 `null`。 |
